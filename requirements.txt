@@ -1,0 +1,21 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# My-Starzy-Github- — Python Dependencies
+# All AI providers are 100% free — no credit card required
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Web framework
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+python-multipart==0.0.12
+
+# HTTP client (async)
+httpx==0.27.2
+
+# Environment variables
+python-dotenv==1.0.1
+
+# Data validation
+pydantic==2.10.3
+
+# Async utilities
+anyio==4.7.0

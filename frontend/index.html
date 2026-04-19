@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⭐ My-Starzy-Github- | AI-Powered Stars Analyzer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    html, body { height: 100%; max-height: 100vh; overflow: hidden; margin: 0; padding: 0; background: #0d1117; color: #e6edf3; }
+    #root { height: 100%; }
+    .page-container { height: 100vh; overflow-y: auto; }
+    @keyframes pulse-glow { 0%,100%{box-shadow:0 0 5px #f7c948,0 0 10px #f7c948} 50%{box-shadow:0 0 20px #f7c948,0 0 40px #f7c948} }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+    .glow { animation: pulse-glow 2s infinite; }
+    .spin { animation: spin 1s linear infinite; }
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    .slide-in { animation: slideIn 0.3s ease-out; }
+    .agent-card { transition: all 0.3s ease; }
+    .agent-card:hover { transform: translateY(-2px); }
+    .progress-bar { transition: width 0.5s ease; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #161b22; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+    .chart-container { height: 260px; max-height: 260px; overflow: hidden; position: relative; }
+    .provider-badge { transition: all 0.2s; }
+    .provider-badge:hover { transform: scale(1.05); }
+    .tab-btn { transition: all 0.2s; border-bottom: 2px solid transparent; }
+    .tab-btn.active { border-bottom-color: #f7c948; color: #f7c948; }
+    .activity-item { animation: slideIn 0.3s ease-out; }
+    .tooltip { position: relative; }
+    .tooltip:hover::after { content: attr(data-tip); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #1c2128; border: 1px solid #30363d; color: #e6edf3; padding: 4px 8px; border-radius: 6px; font-size: 11px; white-space: nowrap; z-index: 100; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // ─── API Base ─────────────────────────────────────────────────────────────
+    const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? `http://${window.location.hostname}:8000`
+      : '';
+
+    const api = {
+      post: (path, body) => fetch(`${API_BASE}${path}`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r => r.json()),
+      get:  (path)       => fetch(`${API_BASE}${path}`).then(r => r.json()),
+      del:  (path)       => fetch(`${API_BASE}${path}`, { method: 'DELETE' }).then(r => r.json()),
+    };
+
+    // ─── Constants ────────────────────────────────────────────────────────────
+    const AGENTS = [
+      { id: 'github_stars',    name: 'GitHub Stars',   icon: '⭐', color: '#f7c948', desc: 'Fetching starred repos' },
+      { id: 'summarizer',      name: 'Summarizer',     icon: '📝', color: '#58a6ff', desc: 'AI summaries per repo' },
+      { id: 'categorizer',     name: 'Categorizer',    icon: '📂', color: '#3fb950', desc: 'Semantic clustering' },
+      { id: 'trend_analyst',   name: 'Trend Analyst',  icon: '📈', color: '#d2a8ff', desc: 'Technology trends' },
+      { id: 'recommender',     name: 'Recommender',    icon: '💡', color: '#ffa657', desc: 'Personalized picks' },
+      { id: 'security_audit',  name: 'Security Audit', icon: '🔒', color: '#f85149', desc: 'Risk assessment' },
+      { id: 'readability',     name: 'Readability',    icon: '📖', color: '#79c0ff', desc: 'Doc quality scores' },
+      { id: 'readme_generator',name: 'README Gen',     icon: '📄', color: '#56d364', desc: 'Auto-generate README' },
+    ];
+
+    const PROVIDERS = [
+      { id: 'cerebras',    name: 'Cerebras',    icon: '🚀', color: '#f97316', desc: 'Unlimited free — 18K t/s', placeholder: 'csk-...' },
+      { id: 'groq',        name: 'Groq',        icon: '⚡', color: '#eab308', desc: '60 RPM free — Llama 3.3 70B', placeholder: 'gsk_...' },
+      { id: 'sambanova',   name: 'SambaNova',   icon: '🦙', color: '#10b981', desc: 'Unlimited free — Llama 3.3 70B', placeholder: 'API key...' },
+      { id: 'openrouter',  name: 'OpenRouter',  icon: '🔀', color: '#8b5cf6', desc: '50+ free models', placeholder: 'sk-or-...' },
+      { id: 'together',    name: 'Together AI', icon: '🤝', color: '#06b6d4', desc: 'Free :free models', placeholder: 'API key...' },
+      { id: 'mistral',     name: 'Mistral AI',  icon: '🌟', color: '#f59e0b', desc: '1M tokens/month free', placeholder: 'API key...' },
+      { id: 'gemini',      name: 'Gemini',      icon: '✨', color: '#4285f4', desc: '1500 req/day free', placeholder: 'AIza...' },
+      { id: 'fireworks',   name: 'Fireworks',   icon: '🎆', color: '#ec4899', desc: '600 req/day free', placeholder: 'fw_...' },
+      { id: 'cohere',      name: 'Cohere',      icon: '🧠', color: '#14b8a6', desc: '1000 req/month free', placeholder: 'API key...' },
+      { id: 'huggingface', name: 'HuggingFace', icon: '🤗', color: '#ff9d00', desc: '300 req/hr free', placeholder: 'hf_...' },
+      { id: 'ollama',      name: 'Ollama',      icon: '🦙', color: '#22c55e', desc: 'Local — truly unlimited', placeholder: 'localhost:11434' },
+    ];
+
+    const PROVIDER_LINKS = {
+      cerebras:    'https://cloud.cerebras.ai',
+      groq:        'https://console.groq.com',
+      sambanova:   'https://cloud.sambanova.ai',
+      openrouter:  'https://openrouter.ai',
+      together:    'https://api.together.xyz',
+      mistral:     'https://console.mistral.ai',
+      gemini:      'https://aistudio.google.com',
+      fireworks:   'https://fireworks.ai',
+      cohere:      'https://dashboard.cohere.com',
+      huggingface: 'https://huggingface.co/settings/tokens',
+      ollama:      'https://ollama.ai',
+    };
+
+    // ─── Utility ──────────────────────────────────────────────────────────────
+    const fmtMs = ms => ms < 1000 ? `${Math.round(ms)}ms` : `${(ms/1000).toFixed(1)}s`;
+    const fmtNum = n => n >= 1000 ? `${(n/1000).toFixed(1)}k` : String(n);
+
+    // ─── Components ───────────────────────────────────────────────────────────
+
+    function AgentCard({ agent, status, progress, count }) {
+      const statusColors = { idle: '#30363d', running: agent.color, completed: '#3fb950', failed: '#f85149' };
+      const statusText   = { idle: 'Idle', running: 'Running...', completed: 'Done ✓', failed: 'Failed ✗' };
+      const isRunning = status === 'running';
+      return (
+        <div className="agent-card bg-gray-900 border rounded-xl p-3 flex flex-col gap-2"
+             style={{ borderColor: isRunning ? agent.color : '#21262d' }}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className={`text-xl ${isRunning ? 'spin' : ''}`}>{agent.icon}</span>
+              <div>
+                <div className="text-white font-medium text-sm">{agent.name}</div>
+                <div className="text-gray-500 text-xs">{agent.desc}</div>
+              </div>
+            </div>
+            <span className="text-xs px-2 py-0.5 rounded-full font-medium"
+                  style={{ background: statusColors[status] + '22', color: statusColors[status] }}>
+              {statusText[status] || 'Idle'}
+            </span>
+          </div>
+          {(isRunning || status === 'completed') && (
+            <div className="w-full bg-gray-800 rounded-full h-1.5">
+              <div className="h-1.5 rounded-full progress-bar"
+                   style={{ width: `${progress || (status === 'completed' ? 100 : 0)}%`, background: agent.color }} />
+            </div>
+          )}
+          {count > 0 && <div className="text-xs text-gray-500">{fmtNum(count)} repos processed</div>}
+        </div>
+      );
+    }
+
+    function ProviderBadge({ provider, stats }) {
+      const isActive = stats?.available;
+      return (
+        <div className={`provider-badge flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs border ${isActive ? 'border-green-800 bg-green-900/20' : 'border-gray-800 bg-gray-900/50'}`}>
+          <span>{provider.icon}</span>
+          <span className={isActive ? 'text-green-400' : 'text-gray-600'}>{provider.name}</span>
+          {isActive && stats?.requests_made > 0 && (
+            <span className="text-gray-500">{stats.requests_made}req</span>
+          )}
+        </div>
+      );
+    }
+
+    function ActivityFeed({ events }) {
+      const ref = useRef(null);
+      useEffect(() => { if (ref.current) ref.current.scrollTop = ref.current.scrollHeight; }, [events]);
+      const typeColors = { stage: '#58a6ff', stage_done: '#3fb950', progress: '#d2a8ff', complete: '#f7c948', error: '#f85149', info: '#8b949e' };
+      return (
+        <div ref={ref} className="h-48 overflow-y-auto space-y-1 font-mono text-xs">
+          {events.length === 0 && <div className="text-gray-600 text-center py-8">Waiting for activity...</div>}
+          {events.map((e, i) => (
+            <div key={i} className="activity-item flex gap-2 py-0.5">
+              <span className="text-gray-600 shrink-0">{new Date(e.timestamp * 1000).toLocaleTimeString()}</span>
+              <span style={{ color: typeColors[e.type] || '#8b949e' }}>{e.message}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    function RepoCard({ repo, summary }) {
+      const [expanded, setExpanded] = useState(false);
+      return (
+        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-gray-700 transition-all">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <a href={`https://github.com/${repo.full_name}`} target="_blank"
+                 className="text-blue-400 hover:text-blue-300 font-medium text-sm truncate block">
+                {repo.full_name}
+              </a>
+              <p className="text-gray-500 text-xs mt-0.5 line-clamp-2">{repo.description || 'No description'}</p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-yellow-400 text-xs">⭐ {fmtNum(repo.stars || 0)}</span>
+              {repo.language && (
+                <span className="text-xs px-1.5 py-0.5 bg-gray-800 rounded text-gray-400">{repo.language}</span>
+              )}
+            </div>
+          </div>
+          {summary && (
+            <div className="mt-2">
+              <p className={`text-gray-400 text-xs ${expanded ? '' : 'line-clamp-2'}`}>{summary.summary || summary}</p>
+              {(summary.summary || summary).length > 120 && (
+                <button onClick={() => setExpanded(!expanded)} className="text-blue-500 text-xs mt-1 hover:text-blue-400">
+                  {expanded ? 'Show less' : 'Show more'}
+                </button>
+              )}
+            </div>
+          )}
+          {repo.topics?.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {repo.topics.slice(0, 5).map(t => (
+                <span key={t} className="text-xs px-1.5 py-0.5 bg-blue-900/30 text-blue-400 rounded">{t}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ProviderCard({ provider, apiKey, onKeyChange, isActive }) {
+      const [show, setShow] = useState(false);
+      const isOllama = provider.id === 'ollama';
+      return (
+        <div className={`bg-gray-900 border rounded-xl p-4 transition-all ${isActive ? 'border-green-800' : 'border-gray-800'}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xl">{provider.icon}</span>
+              <div>
+                <div className="text-white font-medium text-sm">{provider.name}</div>
+                <div className="text-gray-500 text-xs">{provider.desc}</div>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {isActive && <span className="text-green-400 text-xs">✓ Active</span>}
+              <a href={PROVIDER_LINKS[provider.id]} target="_blank"
+                 className="text-blue-500 text-xs hover:text-blue-400">Sign up →</a>
+            </div>
+          </div>
+          {isOllama ? (
+            <div className="flex items-center gap-2">
+              <input type="checkbox" checked={apiKey === 'true'} onChange={e => onKeyChange(provider.id, e.target.checked ? 'true' : '')}
+                     className="rounded" />
+              <span className="text-gray-400 text-xs">Enable local Ollama</span>
+            </div>
+          ) : (
+            <div className="relative">
+              <input
+                type={show ? 'text' : 'password'}
+                value={apiKey}
+                onChange={e => onKeyChange(provider.id, e.target.value)}
+                placeholder={provider.placeholder}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 pr-16"
+              />
+              <button onClick={() => setShow(!show)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 text-xs px-1">
+                {show ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function SecurityTab({ data }) {
+      if (!data) return <div className="text-gray-500 text-center py-12">No security audit data yet.</div>;
+      const ai = data.ai_analysis || {};
+      const overall = ai.overall_risk_assessment || {};
+      return (
+        <div className="space-y-4 fade-in">
+          <div className="grid grid-cols-3 gap-4">
+            {[
+              { label: 'High Risk', count: overall.high_risk_count || 0, color: '#f85149' },
+              { label: 'Medium Risk', count: overall.medium_risk_count || 0, color: '#ffa657' },
+              { label: 'Low Risk', count: overall.low_risk_count || 0, color: '#3fb950' },
+            ].map(item => (
+              <div key={item.label} className="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
+                <div className="text-3xl font-bold" style={{ color: item.color }}>{item.count}</div>
+                <div className="text-gray-500 text-sm mt-1">{item.label}</div>
+              </div>
+            ))}
+          </div>
+          {overall.security_score !== undefined && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-white font-medium">Security Score</span>
+                <span className="text-2xl font-bold text-green-400">{overall.security_score}/10</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2">
+                <div className="h-2 rounded-full bg-green-500 progress-bar" style={{ width: `${(overall.security_score / 10) * 100}%` }} />
+              </div>
+            </div>
+          )}
+          {overall.top_concerns?.length > 0 && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <h3 className="text-white font-medium mb-3">⚠️ Top Concerns</h3>
+              <ul className="space-y-1">
+                {overall.top_concerns.map((c, i) => (
+                  <li key={i} className="text-gray-400 text-sm flex gap-2"><span className="text-yellow-500">•</span>{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {overall.recommendations?.length > 0 && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <h3 className="text-white font-medium mb-3">💡 Recommendations</h3>
+              <ul className="space-y-1">
+                {overall.recommendations.map((r, i) => (
+                  <li key={i} className="text-gray-400 text-sm flex gap-2"><span className="text-blue-500">→</span>{r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {ai.high_risk_repos?.length > 0 && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <h3 className="text-white font-medium mb-3">🔴 High Risk Repos</h3>
+              <div className="space-y-2">
+                {ai.high_risk_repos.slice(0, 10).map((r, i) => (
+                  <div key={i} className="flex items-start gap-3 p-2 bg-gray-800 rounded-lg">
+                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${r.risk_level === 'high' ? 'bg-red-900/50 text-red-400' : r.risk_level === 'medium' ? 'bg-yellow-900/50 text-yellow-400' : 'bg-green-900/50 text-green-400'}`}>
+                      {r.risk_level}
+                    </span>
+                    <div>
+                      <div className="text-blue-400 text-sm">{r.full_name}</div>
+                      <div className="text-gray-500 text-xs">{r.recommendation}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ReadabilityTab({ data }) {
+      if (!data) return <div className="text-gray-500 text-center py-12">No readability data yet.</div>;
+      const heuristic = data.heuristic_scores || {};
+      const gradeColors = { A: '#3fb950', B: '#58a6ff', C: '#ffa657', D: '#f85149', F: '#8b949e' };
+      return (
+        <div className="space-y-4 fade-in">
+          <div className="grid grid-cols-5 gap-3">
+            {Object.entries(heuristic.grade_distribution || {}).map(([grade, count]) => (
+              <div key={grade} className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center">
+                <div className="text-2xl font-bold" style={{ color: gradeColors[grade] }}>{grade}</div>
+                <div className="text-white text-lg font-semibold">{count}</div>
+                <div className="text-gray-500 text-xs">repos</div>
+              </div>
+            ))}
+          </div>
+          {heuristic.avg_score !== undefined && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-white font-medium">Average Documentation Score</span>
+                <span className="text-2xl font-bold text-blue-400">{heuristic.avg_score}/100</span>
+              </div>
+              <div className="w-full bg-gray-800 rounded-full h-2">
+                <div className="h-2 rounded-full bg-blue-500 progress-bar" style={{ width: `${heuristic.avg_score}%` }} />
+              </div>
+            </div>
+          )}
+          {heuristic.top_10?.length > 0 && (
+            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+              <h3 className="text-white font-medium mb-3">🏆 Best Documented Repos</h3>
+              <div className="space-y-1">
+                {heuristic.top_10.map((name, i) => (
+                  <div key={i} className="flex items-center gap-2 text-sm">
+                    <span className="text-gray-500 w-5 text-right">{i+1}.</span>
+                    <a href={`https://github.com/${name}`} target="_blank" className="text-blue-400 hover:text-blue-300">{name}</a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── Main App ─────────────────────────────────────────────────────────────
+    function App() {
+      const [tab, setTab] = useState('analyze');
+      const [username, setUsername] = useState('');
+      const [githubToken, setGithubToken] = useState('');
+      const [analyzing, setAnalyzing] = useState(false);
+      const [sessionId, setSessionId] = useState(null);
+      const [agentStatus, setAgentStatus] = useState({});
+      const [agentProgress, setAgentProgress] = useState({});
+      const [agentCounts, setAgentCounts] = useState({});
+      const [events, setEvents] = useState([]);
+      const [results, setResults] = useState(null);
+      const [providerStats, setProviderStats] = useState([]);
+      const [sessions, setSessions] = useState([]);
+      const [apiKeys, setApiKeys] = useState({});
+      const [activeProviders, setActiveProviders] = useState([]);
+      const [resultTab, setResultTab] = useState('repos');
+      const [searchQuery, setSearchQuery] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('all');
+      const [configSaved, setConfigSaved] = useState(false);
+      const [error, setError] = useState('');
+      const sseRef = useRef(null);
+      const chartRef = useRef(null);
+      const chartInstance = useRef(null);
+
+      // Load sessions and providers on mount
+      useEffect(() => {
+        loadSessions();
+        loadProviders();
+        const saved = localStorage.getItem('starzy_api_keys');
+        if (saved) {
+          try { setApiKeys(JSON.parse(saved)); } catch {}
+        }
+      }, []);
+
+      const loadSessions = async () => {
+        try {
+          const data = await api.get('/api/sessions');
+          setSessions(Array.isArray(data) ? data : []);
+        } catch {}
+      };
+
+      const loadProviders = async () => {
+        try {
+          const data = await api.get('/api/providers');
+          setProviderStats(data.providers || []);
+          setActiveProviders((data.providers || []).filter(p => p.available).map(p => p.name));
+        } catch {}
+      };
+
+      const addEvent = useCallback((event) => {
+        setEvents(prev => [...prev.slice(-199), event]);
+      }, []);
+
+      const startAnalysis = async () => {
+        if (!username.trim()) return;
+        setError('');
+        setAnalyzing(true);
+        setResults(null);
+        setEvents([]);
+        setAgentStatus({});
+        setAgentProgress({});
+        setAgentCounts({});
+
+        try {
+          const body = { username: username.trim(), resume: true };
+          if (githubToken) body.github_token = githubToken;
+
+          const resp = await api.post('/api/analyze', body);
+          if (resp.error) { setError(resp.error); setAnalyzing(false); return; }
+
+          const sid = resp.session_id;
+          setSessionId(sid);
+          addEvent({ type: 'info', message: `🚀 Started analysis for @${username} (session: ${sid.slice(0,8)}...)`, timestamp: Date.now()/1000 });
+
+          // Connect SSE
+          if (sseRef.current) sseRef.current.close();
+          const sse = new EventSource(`${API_BASE}/api/sessions/${sid}/stream`);
+          sseRef.current = sse;
+
+          sse.onmessage = (e) => {
+            try {
+              const event = JSON.parse(e.data);
+              if (event.type === 'ping') return;
+              addEvent(event);
+
+              if (event.type === 'stage') {
+                const agent = event.data?.agent;
+                if (agent) setAgentStatus(prev => ({ ...prev, [agent]: 'running' }));
+              }
+              if (event.type === 'stage_done') {
+                const agent = event.data?.agent;
+                if (agent) setAgentStatus(prev => ({ ...prev, [agent]: 'completed' }));
+              }
+              if (event.type === 'progress') {
+                const { agent, processed, total } = event.data || {};
+                if (agent) {
+                  setAgentProgress(prev => ({ ...prev, [agent]: total ? Math.round((processed/total)*100) : 50 }));
+                  setAgentCounts(prev => ({ ...prev, [agent]: processed || 0 }));
+                }
+              }
+              if (event.type === 'complete') {
+                setAnalyzing(false);
+                sse.close();
+                loadResults(sid);
+                loadProviders();
+                loadSessions();
+              }
+              if (event.type === 'error') {
+                setError(event.message);
+                setAnalyzing(false);
+                sse.close();
+              }
+            } catch {}
+          };
+
+          sse.onerror = () => {
+            if (analyzing) {
+              addEvent({ type: 'info', message: '⚠️ SSE connection lost, polling...', timestamp: Date.now()/1000 });
+            }
+          };
+
+        } catch (err) {
+          setError(`Failed to start: ${err.message}`);
+          setAnalyzing(false);
+        }
+      };
+
+      const loadResults = async (sid) => {
+        try {
+          const data = await api.get(`/api/sessions/${sid}`);
+          setResults(data);
+          setTab('results');
+        } catch {}
+      };
+
+      const resumeSession = async (sid) => {
+        setUsername(sessions.find(s => s.session_id === sid)?.github_username || '');
+        setSessionId(sid);
+        await loadResults(sid);
+      };
+
+      const exportResults = (format) => {
+        if (!results) return;
+        let content, filename, type;
+        if (format === 'json') {
+          content = JSON.stringify(results, null, 2);
+          filename = `starzy-${results.github_username}-${Date.now()}.json`;
+          type = 'application/json';
+        } else if (format === 'readme') {
+          content = results.results?.generate_readme?.readme || '# No README generated yet';
+          filename = 'README.md';
+          type = 'text/markdown';
+        } else if (format === 'csv') {
+          const repos = results.results?.fetch_stars?.repos || [];
+          const rows = [['name', 'stars', 'language', 'description', 'url']];
+          repos.forEach(r => rows.push([r.full_name, r.stars, r.language || '', (r.description || '').replace(/,/g, ';'), `https://github.com/${r.full_name}`]));
+          content = rows.map(r => r.join(',')).join('\n');
+          filename = `starzy-${results.github_username}-repos.csv`;
+          type = 'text/csv';
+        }
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      const saveConfig = async () => {
+        const body = {};
+        Object.entries(apiKeys).forEach(([k, v]) => {
+          if (v) body[`${k}_api_key`] = v;
+        });
+        if (apiKeys.ollama === 'true') body.ollama_enabled = true;
+        try {
+          await api.post('/api/config', body);
+          localStorage.setItem('starzy_api_keys', JSON.stringify(apiKeys));
+          setConfigSaved(true);
+          setTimeout(() => setConfigSaved(false), 2000);
+          await loadProviders();
+        } catch (err) {
+          setError(`Config save failed: ${err.message}`);
+        }
+      };
+
+      const handleKeyChange = (id, val) => {
+        setApiKeys(prev => ({ ...prev, [id]: val }));
+      };
+
+      // Chart rendering
+      useEffect(() => {
+        if (tab !== 'results' || resultTab !== 'repos' || !chartRef.current || !results) return;
+        const cats = results.results?.categorize?.categories || {};
+        if (!Object.keys(cats).length) return;
+        if (chartInstance.current) chartInstance.current.destroy();
+        const labels = Object.keys(cats).slice(0, 10);
+        const values = labels.map(k => Array.isArray(cats[k]) ? cats[k].length : 0);
+        chartInstance.current = new Chart(chartRef.current, {
+          type: 'doughnut',
+          data: {
+            labels,
+            datasets: [{ data: values, backgroundColor: ['#58a6ff','#3fb950','#f7c948','#d2a8ff','#ffa657','#79c0ff','#f85149','#56d364','#ff7b72','#e3b341'] }]
+          },
+          options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'right', labels: { color: '#8b949e', font: { size: 11 } } } } }
+        });
+      }, [tab, resultTab, results]);
+
+      // Filtered repos
+      const filteredRepos = useMemo(() => {
+        const repos = results?.results?.fetch_stars?.repos || [];
+        const summaries = results?.results?.summarize || {};
+        return repos.filter(r => {
+          const matchSearch = !searchQuery || r.full_name.toLowerCase().includes(searchQuery.toLowerCase()) || (r.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+          const matchCat = selectedCategory === 'all' || (results?.results?.categorize?.categories?.[selectedCategory] || []).includes(r.full_name);
+          return matchSearch && matchCat;
+        }).map(r => ({ repo: r, summary: summaries[r.id] || summaries[r.full_name] }));
+      }, [results, searchQuery, selectedCategory]);
+
+      const categories = useMemo(() => {
+        const cats = results?.results?.categorize?.categories || {};
+        return ['all', ...Object.keys(cats)];
+      }, [results]);
+
+      const totalRepos = results?.results?.fetch_stars?.repos?.length || 0;
+      const completedAgents = Object.values(agentStatus).filter(s => s === 'completed').length;
+      const overallProgress = analyzing ? Math.round((completedAgents / AGENTS.length) * 100) : (results ? 100 : 0);
+
+      return (
+        <div className="page-container bg-gray-950">
+          {/* ── Header ── */}
+          <div className="sticky top-0 z-50 bg-gray-950/95 backdrop-blur border-b border-gray-800">
+            <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl glow">⭐</span>
+                <div>
+                  <h1 className="text-white font-bold text-lg leading-none">My-Starzy-Github-</h1>
+                  <p className="text-gray-500 text-xs">AI-Powered GitHub Stars Analyzer</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Active providers mini-badges */}
+                <div className="hidden md:flex items-center gap-1">
+                  {PROVIDERS.filter(p => activeProviders.includes(p.id)).slice(0, 5).map(p => (
+                    <span key={p.id} className="text-xs px-1.5 py-0.5 bg-green-900/30 text-green-400 border border-green-800/50 rounded">{p.icon} {p.name}</span>
+                  ))}
+                  {activeProviders.length > 5 && <span className="text-xs text-gray-500">+{activeProviders.length - 5} more</span>}
+                  {activeProviders.length === 0 && <span className="text-xs text-yellow-600">⚠️ No providers configured</span>}
+                </div>
+                <nav className="flex gap-1">
+                  {[['analyze','🔍 Analyze'],['results','📊 Results'],['providers','🤖 Providers'],['sessions','📋 Sessions'],['settings','⚙️ Settings']].map(([id, label]) => (
+                    <button key={id} onClick={() => setTab(id)}
+                            className={`tab-btn px-3 py-1.5 text-sm rounded-lg transition-all ${tab === id ? 'active bg-gray-800 text-yellow-400' : 'text-gray-400 hover:text-white hover:bg-gray-800'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 py-6">
+
+            {/* ── Analyze Tab ── */}
+            {tab === 'analyze' && (
+              <div className="space-y-6 fade-in">
+                {/* Input */}
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+                  <h2 className="text-white font-bold text-xl mb-1">🔍 Analyze GitHub Stars</h2>
+                  <p className="text-gray-500 text-sm mb-4">Enter a GitHub username to analyze their starred repositories with AI.</p>
+                  <div className="flex gap-3">
+                    <div className="flex-1 relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">@</span>
+                      <input
+                        value={username}
+                        onChange={e => setUsername(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && !analyzing && startAnalysis()}
+                        placeholder="github-username"
+                        className="w-full bg-gray-800 border border-gray-700 rounded-xl pl-8 pr-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 text-sm"
+                      />
+                    </div>
+                    <button
+                      onClick={startAnalysis}
+                      disabled={analyzing || !username.trim()}
+                      className="px-6 py-3 bg-yellow-500 hover:bg-yellow-400 disabled:bg-gray-700 disabled:text-gray-500 rounded-xl font-semibold text-gray-900 transition-all text-sm"
+                    >
+                      {analyzing ? <span className="flex items-center gap-2"><span className="spin inline-block">⚙️</span> Analyzing...</span> : '🚀 Analyze'}
+                    </button>
+                  </div>
+                  <div className="mt-3">
+                    <input
+                      value={githubToken}
+                      onChange={e => setGithubToken(e.target.value)}
+                      placeholder="GitHub token (optional — for higher rate limits)"
+                      type="password"
+                      className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 text-xs"
+                    />
+                  </div>
+                  {error && <div className="mt-3 p-3 bg-red-900/30 border border-red-800 rounded-xl text-red-400 text-sm">{error}</div>}
+                </div>
+
+                {/* Progress */}
+                {(analyzing || results) && (
+                  <div className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-white font-semibold">Pipeline Progress</h3>
+                      <span className="text-yellow-400 font-bold">{overallProgress}%</span>
+                    </div>
+                    <div className="w-full bg-gray-800 rounded-full h-2 mb-4">
+                      <div className="h-2 rounded-full bg-yellow-500 progress-bar" style={{ width: `${overallProgress}%` }} />
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {AGENTS.map(agent => (
+                        <AgentCard key={agent.id} agent={agent}
+                          status={agentStatus[agent.id] || 'idle'}
+                          progress={agentProgress[agent.id] || 0}
+                          count={agentCounts[agent.id] || 0} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Activity Feed */}
+                {events.length > 0 && (
+                  <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4">
+                    <h3 className="text-white font-semibold mb-3 text-sm">📡 Live Activity Feed</h3>
+                    <ActivityFeed events={events} />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Results Tab ── */}
+            {tab === 'results' && (
+              <div className="space-y-4 fade-in">
+                {!results ? (
+                  <div className="text-center py-20 text-gray-500">
+                    <div className="text-5xl mb-4">📊</div>
+                    <p>No results yet. Run an analysis first.</p>
+                    <button onClick={() => setTab('analyze')} className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-white text-sm">
+                      Start Analysis →
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Stats bar */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      {[
+                        { label: 'Total Repos', value: fmtNum(totalRepos), icon: '⭐' },
+                        { label: 'Categories', value: Object.keys(results.results?.categorize?.categories || {}).length, icon: '📂' },
+                        { label: 'AI Summaries', value: fmtNum(Object.keys(results.results?.summarize || {}).length), icon: '📝' },
+                        { label: 'Status', value: results.status, icon: '✅' },
+                      ].map(s => (
+                        <div key={s.label} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                          <div className="text-2xl mb-1">{s.icon}</div>
+                          <div className="text-white font-bold text-xl">{s.value}</div>
+                          <div className="text-gray-500 text-xs">{s.label}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Export buttons */}
+                    <div className="flex gap-2 flex-wrap">
+                      <button onClick={() => exportResults('json')} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm text-gray-300 border border-gray-700">⬇️ Export JSON</button>
+                      <button onClick={() => exportResults('csv')} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm text-gray-300 border border-gray-700">⬇️ Export CSV</button>
+                      <button onClick={() => exportResults('readme')} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm text-gray-300 border border-gray-700">⬇️ Download README.md</button>
+                    </div>
+
+                    {/* Result sub-tabs */}
+                    <div className="flex gap-1 border-b border-gray-800 pb-0">
+                      {[['repos','📦 Repos'],['categories','📂 Categories'],['trends','📈 Trends'],['recommendations','💡 Picks'],['security','🔒 Security'],['readability','📖 Readability'],['readme','📄 README']].map(([id, label]) => (
+                        <button key={id} onClick={() => setResultTab(id)}
+                                className={`tab-btn px-3 py-2 text-sm ${resultTab === id ? 'active' : 'text-gray-500 hover:text-gray-300'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Repos sub-tab */}
+                    {resultTab === 'repos' && (
+                      <div className="space-y-4">
+                        <div className="flex gap-3 flex-wrap">
+                          <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+                                 placeholder="Search repos..."
+                                 className="flex-1 min-w-48 bg-gray-900 border border-gray-800 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-blue-500" />
+                          <select value={selectedCategory} onChange={e => setSelectedCategory(e.target.value)}
+                                  className="bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                            {categories.map(c => <option key={c} value={c}>{c === 'all' ? 'All Categories' : c}</option>)}
+                          </select>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {filteredRepos.slice(0, 50).map(({ repo, summary }) => (
+                            <RepoCard key={repo.id || repo.full_name} repo={repo} summary={summary} />
+                          ))}
+                        </div>
+                        {filteredRepos.length > 50 && (
+                          <p className="text-gray-500 text-sm text-center">Showing 50 of {filteredRepos.length} repos</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Categories sub-tab */}
+                    {resultTab === 'categories' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                          <h3 className="text-white font-medium mb-3">Category Distribution</h3>
+                          <div className="chart-container">
+                            <canvas ref={chartRef} />
+                          </div>
+                        </div>
+                        <div className="space-y-2 max-h-80 overflow-y-auto">
+                          {Object.entries(results.results?.categorize?.categories || {}).map(([cat, repos]) => (
+                            <div key={cat} className="bg-gray-900 border border-gray-800 rounded-xl p-3">
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="text-white font-medium text-sm">{cat}</span>
+                                <span className="text-gray-500 text-xs">{Array.isArray(repos) ? repos.length : 0} repos</span>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {(Array.isArray(repos) ? repos : []).slice(0, 4).map(r => (
+                                  <span key={r} className="text-xs text-blue-400 bg-blue-900/20 px-1.5 py-0.5 rounded">{r.split('/')[1] || r}</span>
+                                ))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Trends sub-tab */}
+                    {resultTab === 'trends' && (
+                      <div className="space-y-4">
+                        {(results.results?.trend_analysis?.trends || []).map((t, i) => (
+                          <div key={i} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-white font-medium">{t.name}</span>
+                              <span className={`text-xs px-1.5 py-0.5 rounded ${t.trend === 'rising' ? 'bg-green-900/50 text-green-400' : t.trend === 'declining' ? 'bg-red-900/50 text-red-400' : 'bg-gray-700 text-gray-400'}`}>{t.trend}</span>
+                            </div>
+                            <p className="text-gray-500 text-sm">{t.evidence}</p>
+                          </div>
+                        ))}
+                        {!(results.results?.trend_analysis?.trends?.length) && (
+                          <div className="text-gray-500 text-center py-12">No trend data available.</div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Recommendations sub-tab */}
+                    {resultTab === 'recommendations' && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {(results.results?.recommend?.recommendations || []).map((r, i) => (
+                          <div key={i} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                            <div className="flex items-start gap-3">
+                              <span className="text-2xl">💡</span>
+                              <div>
+                                <a href={`https://github.com/${r.full_name || r.name}`} target="_blank"
+                                   className="text-blue-400 hover:text-blue-300 font-medium text-sm">{r.full_name || r.name}</a>
+                                <p className="text-gray-500 text-xs mt-1">{r.reason || r.description}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                        {!(results.results?.recommend?.recommendations?.length) && (
+                          <div className="text-gray-500 text-center py-12 col-span-2">No recommendations available.</div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Security sub-tab */}
+                    {resultTab === 'security' && <SecurityTab data={results.results?.security_audit} />}
+
+                    {/* Readability sub-tab */}
+                    {resultTab === 'readability' && <ReadabilityTab data={results.results?.readability_audit} />}
+
+                    {/* README sub-tab */}
+                    {resultTab === 'readme' && (
+                      <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                        {results.results?.generate_readme?.readme ? (
+                          <>
+                            <div className="flex items-center justify-between mb-3">
+                              <h3 className="text-white font-medium">Generated README.md</h3>
+                              <button onClick={() => exportResults('readme')} className="px-3 py-1.5 bg-green-700 hover:bg-green-600 rounded-lg text-sm text-white">⬇️ Download</button>
+                            </div>
+                            <pre className="text-gray-400 text-xs whitespace-pre-wrap font-mono max-h-96 overflow-y-auto">{results.results.generate_readme.readme}</pre>
+                          </>
+                        ) : (
+                          <div className="text-gray-500 text-center py-12">README not generated yet.</div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* ── Providers Tab ── */}
+            {tab === 'providers' && (
+              <div className="space-y-4 fade-in">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-white font-bold text-xl">🤖 AI Provider Health</h2>
+                  <button onClick={loadProviders} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm text-gray-300">🔄 Refresh</button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {PROVIDERS.map(p => {
+                    const stats = providerStats.find(s => s.name === p.id) || {};
+                    const isActive = stats.available;
+                    return (
+                      <div key={p.id} className={`bg-gray-900 border rounded-xl p-4 ${isActive ? 'border-green-800' : 'border-gray-800'}`}>
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-2xl">{p.icon}</span>
+                            <div>
+                              <div className="text-white font-medium text-sm">{p.name}</div>
+                              <div className="text-gray-500 text-xs">{p.desc}</div>
+                            </div>
+                          </div>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${isActive ? 'bg-green-900/50 text-green-400' : 'bg-gray-800 text-gray-500'}`}>
+                            {isActive ? '✓ Active' : '○ Inactive'}
+                          </span>
+                        </div>
+                        {isActive && (
+                          <div className="grid grid-cols-3 gap-2 text-center">
+                            <div><div className="text-white font-semibold text-sm">{stats.requests_made || 0}</div><div className="text-gray-600 text-xs">Requests</div></div>
+                            <div><div className="text-white font-semibold text-sm">{fmtNum(stats.total_tokens || 0)}</div><div className="text-gray-600 text-xs">Tokens</div></div>
+                            <div><div className="text-white font-semibold text-sm">{stats.avg_latency_ms ? fmtMs(stats.avg_latency_ms) : '—'}</div><div className="text-gray-600 text-xs">Avg Latency</div></div>
+                          </div>
+                        )}
+                        {stats.last_error && (
+                          <div className="mt-2 text-xs text-red-400 bg-red-900/20 rounded p-2 truncate">{stats.last_error}</div>
+                        )}
+                        <div className="mt-2 text-xs text-gray-600">Rate limit: {stats.rate_limit_rpm || '—'} RPM</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* ── Sessions Tab ── */}
+            {tab === 'sessions' && (
+              <div className="space-y-4 fade-in">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-white font-bold text-xl">📋 Analysis Sessions</h2>
+                  <button onClick={loadSessions} className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm text-gray-300">🔄 Refresh</button>
+                </div>
+                {sessions.length === 0 ? (
+                  <div className="text-gray-500 text-center py-12">No sessions yet. Run your first analysis!</div>
+                ) : (
+                  <div className="space-y-3">
+                    {sessions.map(s => (
+                      <div key={s.session_id} className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-white font-medium">@{s.github_username}</span>
+                            <span className={`text-xs px-1.5 py-0.5 rounded ${s.status === 'completed' ? 'bg-green-900/50 text-green-400' : s.status === 'running' ? 'bg-blue-900/50 text-blue-400' : s.status === 'failed' ? 'bg-red-900/50 text-red-400' : 'bg-gray-800 text-gray-400'}`}>
+                              {s.status}
+                            </span>
+                          </div>
+                          <div className="text-gray-500 text-xs mt-1">
+                            {s.session_id.slice(0, 8)}... • {s.total_repos} repos • {new Date(s.started_at).toLocaleDateString()}
+                          </div>
+                          {s.status === 'running' && (
+                            <div className="mt-2 w-48 bg-gray-800 rounded-full h-1.5">
+                              <div className="h-1.5 rounded-full bg-blue-500 progress-bar" style={{ width: `${s.progress_pct || 0}%` }} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex gap-2">
+                          <button onClick={() => resumeSession(s.session_id)}
+                                  className="px-3 py-1.5 bg-blue-700 hover:bg-blue-600 rounded-lg text-sm text-white">
+                            {s.status === 'completed' ? '👁️ View' : '▶️ Resume'}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Settings Tab ── */}
+            {tab === 'settings' && (
+              <div className="space-y-6 fade-in">
+                <div>
+                  <h2 className="text-white font-bold text-xl mb-1">⚙️ AI Provider Settings</h2>
+                  <p className="text-gray-500 text-sm mb-4">Configure free AI providers. Add at least one API key. All 11 providers are 100% free.</p>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {PROVIDERS.map(p => (
+                      <ProviderCard key={p.id} provider={p} apiKey={apiKeys[p.id] || ''} onKeyChange={handleKeyChange} isActive={activeProviders.includes(p.id)} />
+                    ))}
+                  </div>
+                  <div className="flex items-center gap-3 mt-4">
+                    <button onClick={saveConfig} className="px-6 py-3 bg-yellow-500 hover:bg-yellow-400 rounded-xl font-semibold text-gray-900 transition-all text-sm">
+                      💾 Save Configuration
+                    </button>
+                    {configSaved && <span className="text-green-400 text-sm">✓ Saved!</span>}
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  <h3 className="text-white font-semibold mb-4">📚 Free AI Provider Guide</h3>
+                  <div className="space-y-3">
+                    {[
+                      { icon: '🚀', name: 'Cerebras — BEST CHOICE', desc: 'Truly unlimited, 18,000 tokens/sec. No rate limits. Sign up free.', link: 'https://cloud.cerebras.ai', badge: 'UNLIMITED' },
+                      { icon: '⚡', name: 'Groq — Fastest', desc: '60 RPM, 300K TPM free. Llama 3.3 70B quality. No credit card.', link: 'https://console.groq.com', badge: '60 RPM' },
+                      { icon: '🦙', name: 'SambaNova — Unlimited', desc: 'Generous free tier, Llama 3.3 70B. No credit card needed.', link: 'https://cloud.sambanova.ai', badge: 'UNLIMITED' },
+                      { icon: '🔀', name: 'OpenRouter — Most Models', desc: '50+ free models including Llama 3.3 70B, Gemma 3 27B, DeepSeek R1.', link: 'https://openrouter.ai', badge: '50+ models' },
+                      { icon: '🦙', name: 'Ollama — Truly Unlimited', desc: 'Run locally, zero cost, no rate limits. Requires local installation.', link: 'https://ollama.ai', badge: 'LOCAL ∞' },
+                    ].map((p, i) => (
+                      <div key={i} className="flex gap-3 p-3 bg-gray-800 rounded-xl">
+                        <span className="text-2xl">{p.icon}</span>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-white font-medium text-sm">{p.name}</span>
+                            <span className="text-xs px-1.5 py-0.5 bg-yellow-900/50 text-yellow-400 rounded">{p.badge}</span>
+                          </div>
+                          <p className="text-gray-500 text-xs mt-0.5">{p.desc}</p>
+                        </div>
+                        <a href={p.link} target="_blank" className="text-blue-400 hover:text-blue-300 text-xs self-center shrink-0">Sign up →</a>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>

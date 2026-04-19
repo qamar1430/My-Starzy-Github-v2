@@ -1,0 +1,11 @@
+data/checkpoints/
+*.db
+*.pyc
+__pycache__/
+.env
+.venv/
+venv/
+node_modules/
+dist/
+.DS_Store
+*.egg-info/

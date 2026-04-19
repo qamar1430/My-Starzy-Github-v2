@@ -1,0 +1,189 @@
+"""
+Trend Analyst Agent — Analyzes trends in starred repos over time.
+
+Identifies:
+- Trending technologies in the collection
+- Star growth patterns
+- Language adoption trends
+- Topic evolution over time
+- Emerging vs declining technologies
+"""
+from __future__ import annotations
+import json
+import logging
+import time
+from collections import Counter, defaultdict
+from datetime import datetime
+from typing import Any
+
+from ..core.orchestrator import BaseAgent, AgentTask, AgentResult
+from ..providers.manager import AIMessage
+
+logger = logging.getLogger(__name__)
+
+TREND_SYSTEM_PROMPT = """You are a technology trend analyst specializing in open-source software.
+Analyze GitHub repository data to identify trends and insights.
+Always respond with valid JSON only."""
+
+TREND_PROMPT = """Analyze these GitHub repository statistics and identify trends:
+
+Language distribution: {languages}
+Topic distribution: {topics}
+Star ranges: {star_ranges}
+Creation year distribution: {years}
+Recently updated repos: {recent}
+Archived repos count: {archived}
+
+Return ONLY this JSON:
+{{
+  "trending_technologies": [
+    {{"name": "tech name", "trend": "rising|stable|declining", "evidence": "why"}}
+  ],
+  "emerging_topics": ["topic1", "topic2"],
+  "declining_topics": ["topic1", "topic2"],
+  "technology_insights": [
+    "Insight 1 about the collection",
+    "Insight 2 about trends"
+  ],
+  "collection_health": {{
+    "freshness_score": 8,
+    "diversity_score": 7,
+    "quality_indicators": ["indicator 1", "indicator 2"],
+    "maintenance_concern": "X% of repos are archived or unmaintained"
+  }},
+  "predictions": [
+    "Prediction about what technologies will grow in importance"
+  ]
+}}"""
+
+
+class TrendAnalystAgent(BaseAgent):
+    """
+    Analyzes trends and patterns in the starred repo collection.
+    """
+
+    name = "trend_analyst"
+    description = "Analyzes technology trends and patterns in starred repos"
+
+    async def run(self, task: AgentTask) -> AgentResult:
+        repos = task.payload["repos"]
+        session_id = task.payload["session_id"]
+        task_id = "analyze_trends"
+        t0 = time.monotonic()
+
+        # Resume check
+        if self.pm.is_task_done(session_id, task_id):
+            cached = self.pm.get_task_result(session_id, task_id)
+            logger.debug("⏭ Skipping trend analysis (already done)")
+            return AgentResult(
+                task_id=task.task_id, agent_name=self.name,
+                success=True, data=cached, duration_ms=0,
+            )
+
+        self.pm.start_task(session_id, task_id, "trend_analysis")
+
+        try:
+            # Statistical trends (no AI)
+            stats = self._compute_trends(repos)
+
+            # AI trend analysis
+            ai_trends = await self._ai_analyze_trends(stats, repos)
+
+            result = {**stats, "ai_analysis": ai_trends}
+
+            # 💾 Save checkpoint
+            self.pm.save_task_result(session_id, task_id, result, task_type="trend_analysis")
+
+            return AgentResult(
+                task_id=task.task_id, agent_name=self.name,
+                success=True, data=result,
+                duration_ms=(time.monotonic() - t0) * 1000,
+            )
+        except Exception as e:
+            self.pm.fail_task(session_id, task_id, str(e))
+            logger.error(f"TrendAnalyst failed: {e}")
+            return AgentResult(
+                task_id=task.task_id, agent_name=self.name,
+                success=False, error=str(e),
+                duration_ms=(time.monotonic() - t0) * 1000,
+            )
+
+    def _compute_trends(self, repos: list[dict]) -> dict:
+        """Compute statistical trends from repo data."""
+        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
+        topics = Counter(t for r in repos for t in r.get("topics", []))
+
+        # Star ranges
+        star_ranges = {"0-100": 0, "100-1K": 0, "1K-10K": 0, "10K-100K": 0, "100K+": 0}
+        for r in repos:
+            s = r.get("stars", 0)
+            if s < 100:
+                star_ranges["0-100"] += 1
+            elif s < 1000:
+                star_ranges["100-1K"] += 1
+            elif s < 10000:
+                star_ranges["1K-10K"] += 1
+            elif s < 100000:
+                star_ranges["10K-100K"] += 1
+            else:
+                star_ranges["100K+"] += 1
+
+        # Creation year distribution
+        years: dict[str, int] = defaultdict(int)
+        for r in repos:
+            created = r.get("created_at", "")
+            if created:
+                year = created[:4]
+                years[year] += 1
+
+        # Recently updated (last 6 months)
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        recent = []
+        for r in repos:
+            updated = r.get("updated_at", "")
+            if updated:
+                try:
+                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+                    days_ago = (now - dt).days
+                    if days_ago < 180:
+                        recent.append(r["full_name"])
+                except Exception:
+                    pass
+
+        return {
+            "languages": dict(languages.most_common(15)),
+            "topics": dict(topics.most_common(20)),
+            "star_ranges": star_ranges,
+            "creation_years": dict(sorted(years.items())),
+            "recently_updated_count": len(recent),
+            "recently_updated": recent[:20],
+            "archived_count": sum(1 for r in repos if r.get("is_archived")),
+            "total": len(repos),
+        }
+
+    async def _ai_analyze_trends(self, stats: dict, repos: list[dict]) -> dict:
+        """Use AI to interpret the statistical trends."""
+        messages = [
+            AIMessage(role="system", content=TREND_SYSTEM_PROMPT),
+            AIMessage(
+                role="user",
+                content=TREND_PROMPT.format(
+                    languages=json.dumps(dict(list(stats["languages"].items())[:10])),
+                    topics=json.dumps(dict(list(stats["topics"].items())[:15])),
+                    star_ranges=json.dumps(stats["star_ranges"]),
+                    years=json.dumps(stats["creation_years"]),
+                    recent=stats["recently_updated_count"],
+                    archived=stats["archived_count"],
+                ),
+            ),
+        ]
+
+        response = await self.ai.complete(messages, max_tokens=1024, temperature=0.4)
+        content = response.content.strip()
+        if content.startswith("```"):
+            content = content.split("```")[1]
+            if content.startswith("json"):
+                content = content[4:]
+
+        return json.loads(content)
