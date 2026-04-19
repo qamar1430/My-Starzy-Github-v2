@@ -79,15 +79,21 @@ class RecommenderAgent(BaseAgent):
     name = "recommender"
     description = "Suggests similar repos and analyzes user's developer profile"
 
-    async def run(self, task: AgentTask) -> AgentResult:
+    async def run(self, task_or_repos, summaries=None):
+        """Dual interface: run(AgentTask) or run(repos, summaries) → dict."""
+        if not isinstance(task_or_repos, AgentTask):
+            return await self._generate_recommendations(task_or_repos, summaries or {})
+        return await self._run_task(task_or_repos)
+
+    async def _run_task(self, task: AgentTask) -> AgentResult:
         repos = task.payload["repos"]
         categories = task.payload.get("categories", {})
-        session_id = task.payload["session_id"]
+        session_id = task.payload.get("session_id", "")
         task_id = "recommend_all"
         t0 = time.monotonic()
 
         # Resume check
-        if self.pm.is_task_done(session_id, task_id):
+        if self.pm.is_task_completed(session_id, task_id):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping recommendations (already done)")
             return AgentResult(
@@ -95,13 +101,13 @@ class RecommenderAgent(BaseAgent):
                 success=True, data=cached, duration_ms=0,
             )
 
-        self.pm.start_task(session_id, task_id, "recommend")
+        self.pm.start_task(session_id, task_id)
 
         try:
             result = await self._generate_recommendations(repos, categories)
 
             # 💾 Save checkpoint
-            self.pm.save_task_result(session_id, task_id, result, task_type="recommend")
+            self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
                 task_id=task.task_id, agent_name=self.name,

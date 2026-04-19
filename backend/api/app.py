@@ -209,10 +209,10 @@ async def get_session(session_id: str):
         raise HTTPException(status_code=404, detail="Session not found")
 
     results = {}
-    for task_type in ["fetch_stars", "categorize", "trend_analysis", "recommend", "readme_generate", "security_audit", "readability_audit"]:
-        task_results = pipeline.pm.get_all_results(session_id, task_type)
-        if task_results:
-            results[task_type] = task_results
+    # Use get_completed_results() — returns {task_name: result} for all completed tasks
+    all_results = pipeline.pm.get_completed_results(session_id)
+    for task_name, result in all_results.items():
+        results[task_name] = result
 
     return {**session.to_dict(), "results": results}
 
@@ -324,5 +324,5 @@ async def update_config(req: ConfigRequest):
 async def cleanup_sessions(days: int = 7):
     """Delete sessions older than N days."""
     pipeline = get_pipeline()
-    deleted = pipeline.pm.cleanup_old_sessions(days=days)
+    deleted = pipeline.pm.cleanup_sessions(max_age_days=days)
     return {"deleted": deleted, "older_than_days": days}

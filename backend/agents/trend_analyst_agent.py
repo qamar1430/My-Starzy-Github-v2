@@ -65,14 +65,26 @@ class TrendAnalystAgent(BaseAgent):
     name = "trend_analyst"
     description = "Analyzes technology trends and patterns in starred repos"
 
-    async def run(self, task: AgentTask) -> AgentResult:
+    async def run(self, task_or_repos, summaries=None):
+        """Dual interface: run(AgentTask) or run(repos, summaries) → dict."""
+        if not isinstance(task_or_repos, AgentTask):
+            return await self._analyze(task_or_repos, summaries or {})
+        return await self._run_task(task_or_repos)
+
+    async def _analyze(self, repos: list, summaries: dict) -> dict:
+        """Direct call from pipeline — no PM interaction."""
+        stats = self._compute_trends(repos)
+        ai_trends = await self._ai_analyze_trends(stats, repos)
+        return {**stats, "ai_analysis": ai_trends}
+
+    async def _run_task(self, task: AgentTask) -> AgentResult:
         repos = task.payload["repos"]
-        session_id = task.payload["session_id"]
+        session_id = task.payload.get("session_id", "")
         task_id = "analyze_trends"
         t0 = time.monotonic()
 
         # Resume check
-        if self.pm.is_task_done(session_id, task_id):
+        if self.pm.is_task_completed(session_id, task_id):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping trend analysis (already done)")
             return AgentResult(
@@ -80,7 +92,7 @@ class TrendAnalystAgent(BaseAgent):
                 success=True, data=cached, duration_ms=0,
             )
 
-        self.pm.start_task(session_id, task_id, "trend_analysis")
+        self.pm.start_task(session_id, task_id)
 
         try:
             # Statistical trends (no AI)
@@ -92,7 +104,7 @@ class TrendAnalystAgent(BaseAgent):
             result = {**stats, "ai_analysis": ai_trends}
 
             # 💾 Save checkpoint
-            self.pm.save_task_result(session_id, task_id, result, task_type="trend_analysis")
+            self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
                 task_id=task.task_id, agent_name=self.name,

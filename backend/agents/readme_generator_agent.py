@@ -30,18 +30,32 @@ class ReadmeGeneratorAgent(BaseAgent):
     name = "readme_generator"
     description = "Auto-generates a curated README.md from starred repositories"
 
-    async def run(self, task: AgentTask) -> AgentResult:
+    async def run(self, task_or_repos, summaries=None, categories=None, recommendations=None, username=""):
+        """Dual interface: run(AgentTask) or run(repos, summaries, categories, recommendations, username) → dict."""
+        if not isinstance(task_or_repos, AgentTask):
+            readme_content = self._generate_readme(
+                task_or_repos, summaries or {}, categories or {}, recommendations or {}, username
+            )
+            from datetime import datetime
+            return {
+                "readme": readme_content,
+                "generated_at": datetime.utcnow().isoformat(),
+                "repo_count": len(task_or_repos),
+            }
+        return await self._run_task(task_or_repos)
+
+    async def _run_task(self, task: AgentTask) -> AgentResult:
         repos = task.payload["repos"]
         summaries = task.payload.get("summaries", {})
         categories = task.payload.get("categories", {})
         recommendations = task.payload.get("recommendations", {})
-        username = task.payload["username"]
-        session_id = task.payload["session_id"]
+        username = task.payload.get("username", "")
+        session_id = task.payload.get("session_id", "")
         task_id = "generate_readme"
         t0 = time.monotonic()
 
         # Resume check
-        if self.pm.is_task_done(session_id, task_id):
+        if self.pm.is_task_completed(session_id, task_id):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping README generation (already done)")
             return AgentResult(
@@ -49,7 +63,7 @@ class ReadmeGeneratorAgent(BaseAgent):
                 success=True, data=cached, duration_ms=0,
             )
 
-        self.pm.start_task(session_id, task_id, "readme_generate")
+        self.pm.start_task(session_id, task_id)
 
         try:
             readme_content = self._generate_readme(
@@ -63,7 +77,7 @@ class ReadmeGeneratorAgent(BaseAgent):
             }
 
             # 💾 Save checkpoint
-            self.pm.save_task_result(session_id, task_id, result, task_type="readme_generate")
+            self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
                 task_id=task.task_id, agent_name=self.name,
