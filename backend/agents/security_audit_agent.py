@@ -17,7 +17,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional
 
-from ..providers.manager import ProviderManager
+from ..providers.manager import AIProviderManager as ProviderManager
 
 logger = logging.getLogger(__name__)
 

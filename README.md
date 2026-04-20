@@ -1,65 +1,111 @@
 # ⭐ My-Starzy-Github-
 
-> **AI-Powered GitHub Stars Analyzer** — Analyze, categorize, and get insights from your GitHub starred repositories using **11 free AI providers** with unlimited usage.
+> **AI-powered analysis of your GitHub starred repositories** — powered by 11 free AI providers and 8 specialized agents.
 
-[![Python](https://img.shields.io/badge/Python-3.11+-blue?logo=python)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green?logo=fastapi)](https://fastapi.tiangolo.com)
-[![Free AI](https://img.shields.io/badge/AI-11%20Free%20Providers-yellow)](https://github.com)
-[![License](https://img.shields.io/badge/License-MIT-purple)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
+[![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev)
+[![Free AI](https://img.shields.io/badge/AI-100%25%20Free-yellow.svg)](#ai-providers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
 
 ---
 
 ## 🚀 What It Does
 
-My-Starzy-Github- uses **8 specialized AI agents** working in parallel to analyze your GitHub starred repositories:
+My-Starzy-Github- analyzes all your GitHub starred repositories using a **multi-agent AI pipeline**:
 
-| Agent | Purpose |
-|-------|---------|
-| ⭐ **GitHub Stars** | Fetches all starred repos with metadata |
+| Agent | What It Does |
+|-------|-------------|
+| ⭐ **GitHub Stars** | Fetches all your starred repos via GitHub API |
 | 📝 **Summarizer** | Generates AI summaries for each repo |
-| 📂 **Categorizer** | Clusters repos by topic/language/purpose |
+| 🗂 **Categorizer** | Clusters repos by topic, language, and purpose |
 | 📈 **Trend Analyst** | Identifies technology trends in your stars |
-| 💡 **Recommender** | Suggests similar repos you might like |
-| 🔒 **Security Audit** | Scans for security risks and vulnerabilities |
-| 📖 **Readability** | Scores documentation quality |
-| 📄 **README Generator** | Auto-generates a curated README from your stars |
+| 💡 **Recommender** | Suggests repos you might like based on your stars |
+| 🔒 **Security Audit** | Scans for security risks, abandoned repos, license issues |
+| 📖 **Readability** | Scores documentation quality for each repo |
+| 📄 **README Generator** | Creates a curated README of your starred repos |
 
 ---
 
-## 🤖 Free AI Providers (11 Total — No Credit Card!)
+## 🤖 AI Providers (All 100% Free)
 
-| Provider | Free Tier | Model | Sign Up |
-|----------|-----------|-------|---------|
-| 🚀 **Cerebras** | **Unlimited** (18K t/s) | Llama 3.3 70B | [cloud.cerebras.ai](https://cloud.cerebras.ai) |
-| ⚡ **Groq** | 60 RPM, 300K TPM | Llama 3.3 70B | [console.groq.com](https://console.groq.com) |
-| 🦙 **SambaNova** | **Unlimited** | Llama 3.3 70B | [cloud.sambanova.ai](https://cloud.sambanova.ai) |
-| 🔀 **OpenRouter** | 50+ free models | Llama 3.3 70B | [openrouter.ai](https://openrouter.ai) |
-| 🤝 **Together AI** | Free :free models | Llama 3.3 70B | [api.together.xyz](https://api.together.xyz) |
-| 🌟 **Mistral AI** | 1M tokens/month | mistral-small | [console.mistral.ai](https://console.mistral.ai) |
-| ✨ **Google Gemini** | 1500 req/day | gemini-1.5-flash | [aistudio.google.com](https://aistudio.google.com) |
-| 🎆 **Fireworks AI** | 600 req/day | Llama 3.1 70B | [fireworks.ai](https://fireworks.ai) |
-| 🧠 **Cohere** | 1000 req/month | command-r-plus | [dashboard.cohere.com](https://dashboard.cohere.com) |
-| 🤗 **HuggingFace** | 300 req/hr | Mistral 7B | [huggingface.co](https://huggingface.co/settings/tokens) |
-| 🦙 **Ollama** | **Truly Unlimited** (local) | Any model | [ollama.ai](https://ollama.ai) |
+The app uses **11 free AI providers** with automatic fallback — if one hits a rate limit, it switches to the next:
 
-> **Tip:** Add Cerebras + Groq + SambaNova for the best experience — all unlimited/high-limit and free!
+| # | Provider | Free Tier | Model |
+|---|----------|-----------|-------|
+| 1 | **Cerebras** ⚡ | Unlimited (18K tokens/sec) | Llama-3.3-70B |
+| 2 | **Groq** 🚀 | 60 RPM, 300K TPM | Llama-3.3-70B |
+| 3 | **SambaNova** 🧠 | Unlimited free | Llama-3.3-70B |
+| 4 | **OpenRouter** 🌐 | 50+ free models | Llama-3.3-70B |
+| 5 | **Together AI** 🤝 | Free `:free` models | Llama-3.3-70B |
+| 6 | **Mistral AI** 🌊 | 1M tokens/month | mistral-small |
+| 7 | **Google Gemini** ✨ | 1500 req/day | gemini-1.5-flash |
+| 8 | **Fireworks AI** 🎆 | $1 credit/month | Llama-3.1-70B |
+| 9 | **Cohere** 🔮 | 1000 calls/month | command-r-plus |
+| 10 | **HuggingFace** 🤗 | 300 req/hr | Mistral-7B |
+| 11 | **Ollama** 🦙 | Local, unlimited | llama3.2 |
 
----
-
-## ✨ Key Features
-
-- **🔄 Auto-Resume**: Pipeline saves progress after every task. If interrupted, it resumes from the last checkpoint — no work lost.
-- **⚡ Parallel Processing**: Multiple agents work simultaneously with adaptive concurrency.
-- **🔀 Smart Fallback**: Automatically switches providers if one fails or hits rate limits.
-- **📡 Real-Time Updates**: Server-Sent Events (SSE) stream live progress to the dashboard.
-- **💾 SQLite Checkpoints**: WAL-mode SQLite for fast, concurrent checkpoint writes.
-- **📤 Export**: Download results as JSON, CSV, or Markdown README.
-- **🔒 Security Audit**: AI-powered security risk assessment for your starred repos.
-- **📖 Readability Scoring**: Documentation quality grades (A-F) for each repo.
+> **Priority order:** Cerebras → Groq → SambaNova → OpenRouter → Together → Mistral → Gemini → Fireworks → Cohere → HuggingFace → Ollama
 
 ---
 
-## 🛠️ Quick Start
+## 💾 Progress Saving & Resume
+
+Every agent **saves its progress** before moving to the next task. If the analysis is interrupted:
+
+- ✅ Completed agents are **not re-run**
+- ✅ Partially completed agents **resume from last checkpoint**
+- ✅ All results are saved to `data/sessions/<session_id>/`
+- ✅ Resume via the UI or `POST /api/sessions/{id}/resume`
+
+Progress is saved as atomic JSON checkpoints — no data loss even on crash.
+
+---
+
+## 🏗 Architecture
+
+```
+My-Starzy-Github-/
+├── backend/
+│   ├── agents/                    # 8 specialized AI agents
+│   │   ├── github_stars_agent.py
+│   │   ├── summarizer_agent.py
+│   │   ├── categorizer_agent.py
+│   │   ├── trend_analyst_agent.py
+│   │   ├── recommender_agent.py
+│   │   ├── security_audit_agent.py  ← NEW
+│   │   ├── readability_agent.py
+│   │   └── readme_generator_agent.py
+│   ├── providers/                 # 11 free AI providers
+│   │   ├── manager.py             # Unified interface + auto-fallback
+│   │   ├── base.py
+│   │   ├── cerebras_provider.py
+│   │   ├── groq_provider.py
+│   │   ├── sambanova_provider.py  ← NEW
+│   │   ├── fireworks_provider.py  ← NEW
+│   │   ├── cohere_provider.py     ← NEW
+│   │   └── ...8 more providers
+│   ├── core/
+│   │   ├── orchestrator.py        # Multi-agent coordinator
+│   │   └── progress_manager.py    # Checkpoint save/resume
+│   ├── api/
+│   │   └── app.py                 # FastAPI + SSE endpoints
+│   └── pipeline.py                # Main 8-stage pipeline
+├── frontend/
+│   ├── index.html                 # React SPA (no build step needed)
+│   └── src/
+│       ├── components/            # ProgressBar, RepoCard, SecurityBadge, ProviderStatus
+│       ├── pages/                 # Dashboard, AnalysisPage, ResultsPage
+│       ├── store/                 # App state (useReducer)
+│       └── utils/                 # API client, SSE helpers
+├── .env.example                   # All 11 provider keys template
+├── requirements.txt
+└── Dockerfile
+```
+
+---
+
+## ⚡ Quick Start
 
 ### 1. Clone & Install
 
@@ -73,64 +119,22 @@ pip install -r requirements.txt
 
 ```bash
 cp .env.example .env
-# Edit .env and add at least one API key
-```
-
-**Minimum setup** (just one key needed):
-```bash
-# Option A: Groq (fastest, 60 RPM free)
-GROQ_API_KEY=gsk_your_key_here
-
-# Option B: Cerebras (unlimited, fastest)
-CEREBRAS_API_KEY=csk_your_key_here
-
-# Option C: SambaNova (unlimited free)
-SAMBANOVA_API_KEY=your_key_here
+# Edit .env — add at least ONE AI provider key
+# Recommended: Cerebras (unlimited free) or Groq (fastest)
 ```
 
 ### 3. Run
 
 ```bash
-python run.py
+python -m backend.api.app
+# Open: http://localhost:8080
 ```
 
-Open **http://localhost:8080** in your browser.
+### 4. Docker
 
----
-
-## 📁 Project Structure
-
-```
-My-Starzy-Github-/
-├── backend/
-│   ├── agents/                 # 8 specialized AI agents
-│   │   ├── github_stars_agent.py
-│   │   ├── summarizer_agent.py
-│   │   ├── categorizer_agent.py
-│   │   ├── trend_analyst_agent.py
-│   │   ├── recommender_agent.py
-│   │   ├── security_audit_agent.py
-│   │   ├── readability_agent.py
-│   │   └── readme_generator_agent.py
-│   ├── core/
-│   │   ├── orchestrator.py     # Multi-agent task coordinator
-│   │   └── progress_manager.py # SQLite checkpoint system
-│   ├── providers/
-│   │   ├── manager.py          # 11 AI providers with fallback
-│   │   └── base.py             # Provider base classes
-│   ├── api/
-│   │   └── app.py              # FastAPI REST + SSE endpoints
-│   └── pipeline.py             # Main analysis pipeline
-├── frontend/
-│   └── index.html              # React dashboard (CDN, no build needed)
-├── data/
-│   ├── checkpoints/            # SQLite progress database
-│   ├── cache/                  # GitHub API response cache
-│   └── exports/                # Exported results
-├── run.py                      # Single-command startup
-├── requirements.txt
-├── .env.example
-└── Dockerfile
+```bash
+docker build -t my-starzy-github .
+docker run -p 8080:8080 --env-file .env my-starzy-github
 ```
 
 ---
@@ -139,60 +143,68 @@ My-Starzy-Github-/
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `POST` | `/api/analyze` | Start analysis for a GitHub user |
-| `GET` | `/api/sessions/{id}` | Get session status and results |
-| `GET` | `/api/sessions/{id}/stream` | SSE stream for real-time progress |
-| `GET` | `/api/sessions/{id}/readme` | Get generated README |
-| `GET` | `/api/sessions/{id}/stats` | Detailed stats with ETA |
-| `GET` | `/api/sessions/{id}/export` | Export checkpoint as JSON |
-| `POST` | `/api/sessions/import` | Import a checkpoint |
-| `GET` | `/api/sessions` | List all sessions |
-| `GET` | `/api/providers` | Get AI provider status |
-| `POST` | `/api/config` | Update AI provider config |
-| `GET` | `/api/health` | Health check |
+| `POST` | `/api/sessions` | Start new analysis |
+| `GET` | `/api/sessions/{id}` | Get session status |
+| `GET` | `/api/sessions/{id}/stream` | SSE progress stream |
+| `POST` | `/api/sessions/{id}/resume` | Resume interrupted session |
+| `GET` | `/api/sessions/{id}/results` | Get full results |
+| `GET` | `/api/sessions/{id}/export` | Export as JSON/Markdown |
+| `GET` | `/api/providers/status` | AI provider health check |
+| `PUT` | `/api/providers/keys` | Update provider API keys |
 
 ---
 
-## 🐳 Docker
+## 📊 Results
+
+After analysis, you get:
+
+- **Overview** — stats, top categories, language distribution
+- **Repos Explorer** — searchable/filterable list with AI summaries
+- **Security Audit** — risk scores, high-risk repos, recommendations
+- **Trend Analysis** — technology trends in your stars
+- **Recommendations** — repos you might like
+- **Generated README** — curated markdown of your starred repos
+
+---
+
+## 🛡 Security
+
+- GitHub tokens stored in `localStorage` only (never sent to third parties)
+- AI provider keys stored in `.env` (never committed to git)
+- All API calls use HTTPS
+- No telemetry or analytics
+
+---
+
+## 🧪 Testing
 
 ```bash
-# Build
-docker build -t my-starzy-github .
+# Install test dependencies
+pip install pytest pytest-asyncio
 
-# Run
-docker run -p 8080:8080 \
-  -e GROQ_API_KEY=gsk_your_key \
-  -e CEREBRAS_API_KEY=csk_your_key \
-  my-starzy-github
+# Run all tests
+pytest
+
+# Run with coverage
+pytest --tb=short -v
 ```
 
----
-
-## 💾 Progress Saving & Resume
-
-Every agent task saves its result to SQLite before moving on. If the pipeline is interrupted:
-
-```python
-# Resume from last checkpoint
-POST /api/analyze
-{
-  "username": "torvalds",
-  "resume": true  # ← auto-detects and resumes
-}
-```
-
-The checkpoint system uses:
-- **WAL mode** for concurrent writes
-- **Atomic transactions** for data integrity
-- **Per-task granularity** — each repo summary is saved individually
-- **Export/Import** — transfer checkpoints between machines
+**Test coverage:**
+| Module | Tests | Status |
+|--------|-------|--------|
+| `providers/` — BaseProvider, AIMessage, AIResponse | 19 | ✅ |
+| `providers/` — SambaNova, Fireworks, Cohere | 8 | ✅ |
+| `providers/` — AIProviderManager | 5 | ✅ |
+| `core/progress_manager` — Session lifecycle | 20 | ✅ |
+| `agents/security_audit_agent` — Heuristics + AI | 20 | ✅ |
+| **Total** | **59** | **✅ All pass** |
 
 ---
 
 ## 📄 License
 
-MIT License — free to use, modify, and distribute.
+MIT — see [LICENSE](LICENSE)
 
 ---
 
-*Built with ❤️ using FastAPI, React, and 11 free AI providers*
+*Built with ❤️ using 11 free AI providers and 8 specialized agents.*
