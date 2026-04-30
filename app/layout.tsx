@@ -6,13 +6,14 @@ import { cn } from "@/lib/utils";
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
-  title: 'My Google AI Studio App',
-  description: 'My Google AI Studio App',
+  title: 'StarKB — GitHub Stars Knowledge Base',
+  description: 'Transform your GitHub stars into an AI-powered knowledge base',
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    // "dark" class activates the dark theme CSS variables in globals.css
+    <html lang="en" className={cn("dark font-sans", geist.variable)}>
       <body suppressHydrationWarning>{children}</body>
     </html>
   );
