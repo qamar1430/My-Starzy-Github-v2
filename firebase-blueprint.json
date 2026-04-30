@@ -1,0 +1,85 @@
+{
+   "entities": {
+      "user_profile": {
+         "title": "UserProfile",
+         "description": "User account public profile to attach to their generated setups.",
+         "type": "object",
+         "properties": {
+             "email": {
+               "type": "string",
+               "description": "User email address"
+             },
+             "plan": {
+               "type": "string",
+               "description": "Subscription plan (free/pro)"
+             },
+             "createdAt": {
+               "type": "number",
+               "description": "Creation timestamp."
+             }
+         },
+         "required": ["email", "plan", "createdAt"]
+      },
+      "starred_repo": {
+          "title": "StarredRepo",
+          "description": "A repository analysis explicitly processed by the user",
+          "type": "object",
+          "properties": {
+             "ownerId": {
+                "type": "string",
+                "description": "Owning user UID"
+             },
+             "repoFullName": {
+                "type": "string",
+                "description": "Github full name"
+             },
+             "jsonAnalysis": {
+                "type": "string",
+                "description": "A serialized JSON string containing the full RepoAnalysis result to keep indexing lean."
+             },
+             "updatedAt": {
+                 "type": "number",
+                 "description": "Timestamp of the analysis"
+             }
+          },
+          "required": ["ownerId", "repoFullName", "jsonAnalysis", "updatedAt"]
+      },
+      "project_workspace": {
+         "title": "ProjectWorkspace",
+         "description": "An Architect Project generated for the user",
+         "type": "object",
+         "properties": {
+             "ownerId": {
+                "type": "string",
+                "description": "User uid"
+             },
+             "projectName": {
+                "type": "string",
+                "description": "Title of the project built"
+             },
+             "roadmapMarkdown": {
+                 "type": "string",
+                 "description": "Generated specification roadmap"
+             },
+             "createdAt": {
+                 "type": "number"
+             }
+         },
+         "required": ["ownerId", "projectName", "roadmapMarkdown", "createdAt"]
+      }
+   },
+   "firestore": {
+      "/users/{userId}": {
+         "schema": "user_profile",
+         "description": "Stores user profiles."
+      },
+      "/repos/{repoId}": {
+          "schema": "starred_repo",
+          "description": "Stores analyzed repository chunks."
+      },
+      "/workspaces/{workspaceId}": {
+         "schema": "project_workspace",
+         "description": "Stores complete project roadmaps created by the architect."
+      }
+   }
+}

@@ -103,6 +103,44 @@ class StarzyPipeline:
 
     # ─── Main Run ─────────────────────────────────────────────────────────────
 
+    # ─── Internal checkpoint helper ──────────────────────────────────────────
+
+    async def _run_stage(
+        self,
+        session_id: str,
+        task_name: str,
+        coro,
+        *,
+        emit=None,
+        stage_label: str = "",
+    ):
+        """
+        Run a pipeline stage coroutine with automatic checkpoint save.
+
+        - Skips the stage if already completed (resume support).
+        - Saves result to ProgressManager BEFORE returning.
+        - Emits an 'agent_complete' event if `emit` callback is provided.
+        - On failure, marks the task as failed and re-raises.
+        """
+        if self.pm.is_task_completed(session_id, task_name):
+            logger.info(f"⏭  Skipping '{task_name}' (already completed)")
+            completed = self.pm.get_completed_results(session_id)
+            return completed.get(task_name)
+
+        self.pm.start_task(session_id, task_name)
+        try:
+            result = await coro
+            # ✅ Checkpoint saved BEFORE moving to next stage
+            self.pm.complete_task(session_id, task_name, result=result)
+            logger.info(f"✅ Stage '{task_name}' completed and checkpointed")
+            if emit:
+                await emit({"type": "agent_complete", "task": task_name, "label": stage_label})
+            return result
+        except Exception as exc:
+            self.pm.fail_task(session_id, task_name, str(exc))
+            logger.error(f"❌ Stage '{task_name}' failed: {exc}", exc_info=True)
+            raise
+
     async def run(
         self,
         username: str,

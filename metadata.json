@@ -1,0 +1,6 @@
+{
+  "name": "StarKB",
+  "description": "Transforms GitHub stars into a structured markdown AI knowledge base.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

@@ -1,12 +1,7 @@
-data/checkpoints/
-*.db
-*.pyc
-__pycache__/
-.env
-.venv/
-venv/
 node_modules/
-dist/
+.next/
+coverage/
 .DS_Store
-*.egg-info/
-.vercel
+*.log
+.env*
+!.env.example

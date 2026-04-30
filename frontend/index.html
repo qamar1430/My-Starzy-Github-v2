@@ -27,6 +27,15 @@
     ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: #484f58; }
     .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    /* ── Connection status indicator ── */
+    .conn-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; flex-shrink: 0; }
+    .conn-connected    { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+    .conn-connecting   { background: #f7c948; animation: pulse-glow 1.5s infinite; }
+    .conn-disconnected { background: #f85149; }
+    .conn-banner { position: fixed; bottom: 16px; right: 16px; z-index: 9999; padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); transition: all 0.3s ease; }
+    .conn-banner-warn  { background: #2d2208; border: 1px solid #f7c948; color: #f7c948; }
+    .conn-banner-error { background: #2d0a0a; border: 1px solid #f85149; color: #f85149; }
+    .conn-banner-ok    { background: #0d2a1a; border: 1px solid #3fb950; color: #3fb950; }
   </style>
 </head>
 <body>
@@ -140,6 +149,102 @@
         )
       );
     };
+  })();
+  </script>
+
+  <!-- SSE Connection Manager: exponential-backoff reconnect + status banner -->
+  <script>
+  (function() {
+    var MAX_RECONNECT = 8;
+    var BASE_DELAY_MS = 1000;
+    var MAX_DELAY_MS  = 30000;
+
+    var _src = null, _attempts = 0, _timer = null;
+    var _sessionId = null, _onEvent = null;
+
+    function _setStatus(status, msg) {
+      window.dispatchEvent(new CustomEvent('sse-status', { detail: { status: status, message: msg || '' } }));
+    }
+
+    function _doConnect() {
+      if (_src) { _src.close(); _src = null; }
+      _setStatus('connecting', 'Connecting to analysis stream…');
+
+      var src = new EventSource('/api/sessions/' + _sessionId + '/stream');
+      _src = src;
+
+      src.onopen = function() {
+        _attempts = 0;
+        _setStatus('connected', 'Live stream connected ✓');
+      };
+
+      // Generic message handler (JSON lines)
+      src.onmessage = function(e) {
+        if (!e.data || e.data === ':heartbeat' || e.data.trim() === '') return;
+        try { if (_onEvent) _onEvent(JSON.parse(e.data)); }
+        catch(err) { console.warn('[SSE] parse error:', e.data); }
+      };
+
+      // Named event types emitted by the backend
+      ['progress','agent_start','agent_complete','agent_error','pipeline_complete','error'].forEach(function(t) {
+        src.addEventListener(t, function(e) {
+          try {
+            var d = JSON.parse(e.data); d._event = t;
+            if (_onEvent) _onEvent(d);
+          } catch(err) { console.warn('[SSE] parse error for', t, e.data); }
+        });
+      });
+
+      src.onerror = function() {
+        src.close(); _src = null;
+        if (_attempts >= MAX_RECONNECT) {
+          _setStatus('disconnected', 'Stream lost after ' + MAX_RECONNECT + ' attempts. Refresh or check the server.');
+          return;
+        }
+        var delay = Math.min(BASE_DELAY_MS * Math.pow(2, _attempts), MAX_DELAY_MS);
+        _attempts++;
+        _setStatus('connecting', 'Reconnecting in ' + Math.round(delay/1000) + 's… (' + _attempts + '/' + MAX_RECONNECT + ')');
+        _timer = setTimeout(_doConnect, delay);
+      };
+    }
+
+    window.SSEManager = {
+      connect: function(sid, cb) { _sessionId = sid; _onEvent = cb; _attempts = 0; _doConnect(); },
+      disconnect: function() {
+        if (_timer) { clearTimeout(_timer); _timer = null; }
+        if (_src)   { _src.close(); _src = null; }
+        _sessionId = null; _onEvent = null;
+        _setStatus('disconnected', 'Disconnected');
+      },
+      status: function() { return _src ? 'connected' : 'disconnected'; }
+    };
+
+    // ── Status banner (pure DOM, no React) ──────────────────────────────────
+    var banner = document.createElement('div');
+    banner.id = 'conn-banner';
+    banner.style.display = 'none';
+    document.body.appendChild(banner);
+    var _bannerTimer = null;
+
+    window.addEventListener('sse-status', function(e) {
+      var s = e.detail.status, m = e.detail.message;
+      if (_bannerTimer) clearTimeout(_bannerTimer);
+      var dot = '<span class="conn-dot conn-' + s + '"></span>';
+      if (s === 'connected') {
+        banner.className = 'conn-banner conn-banner-ok';
+        banner.innerHTML = dot + (m || 'Stream connected');
+        banner.style.display = 'flex';
+        _bannerTimer = setTimeout(function() { banner.style.display = 'none'; }, 3000);
+      } else if (s === 'connecting') {
+        banner.className = 'conn-banner conn-banner-warn';
+        banner.innerHTML = dot + (m || 'Reconnecting…');
+        banner.style.display = 'flex';
+      } else {
+        banner.className = 'conn-banner conn-banner-error';
+        banner.innerHTML = dot + (m || 'Disconnected');
+        banner.style.display = 'flex';
+      }
+    });
   })();
   </script>
 

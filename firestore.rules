@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+    
+    function isValidId(id) { 
+        return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    
+    // User Profile Validation
+    function isValidUserProfile(data) {
+        return data.keys().hasAll(['email', 'plan', 'createdAt']) &&
+               data.email is string && data.email.size() <= 200 && data.email == request.auth.token.email &&
+               data.plan is string && data.plan in ['free', 'pro'] &&
+               data.createdAt is number;
+    }
+
+    match /users/{userId} {
+        allow get: if isSignedIn() && request.auth.uid == userId;
+        allow list: if false;
+        
+        allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId &&
+                         isValidUserProfile(incoming()) && incoming().keys().size() == 3;
+                         
+        allow update: if isSignedIn() && request.auth.uid == userId &&
+                         isValidUserProfile(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['plan']);
+                         
+        allow delete: if false;
+    }
+
+    // Starred Repositories
+    function isValidRepo(data) {
+        return data.keys().hasAll(['ownerId', 'repoFullName', 'jsonAnalysis', 'updatedAt']) &&
+               data.ownerId is string && data.ownerId == request.auth.uid &&
+               data.repoFullName is string && data.repoFullName.size() <= 200 &&
+               data.jsonAnalysis is string && data.jsonAnalysis.size() <= 1000000 && // 1MB logic cap
+               data.updatedAt is number;
+    }
+
+    match /repos/{repoId} {
+        allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        
+        allow create: if isSignedIn() && isValidId(repoId) &&
+                         isValidRepo(incoming()) &&
+                         incoming().keys().size() == 4 &&
+                         exists(/databases/$(database)/documents/users/$(incoming().ownerId));
+                         
+        allow update: if isSignedIn() && existing().ownerId == request.auth.uid &&
+                         isValidRepo(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().repoFullName == existing().repoFullName &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['jsonAnalysis', 'updatedAt']);
+                         
+        allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // Workspaces (Roadmaps)
+    function isValidWorkspace(data) {
+        return data.keys().hasAll(['ownerId', 'projectName', 'roadmapMarkdown', 'createdAt']) &&
+               data.ownerId is string && data.ownerId == request.auth.uid &&
+               data.projectName is string && data.projectName.size() <= 150 &&
+               data.roadmapMarkdown is string && data.roadmapMarkdown.size() <= 1000000 &&
+               data.createdAt is number;
+    }
+
+    match /workspaces/{workspaceId} {
+        allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        
+        allow create: if isSignedIn() && isValidId(workspaceId) &&
+                         isValidWorkspace(incoming()) &&
+                         incoming().keys().size() == 4 &&
+                         exists(/databases/$(database)/documents/users/$(incoming().ownerId));
+                         
+        allow update: if isSignedIn() && existing().ownerId == request.auth.uid &&
+                         isValidWorkspace(incoming()) &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['projectName', 'roadmapMarkdown']);
+                         
+        allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

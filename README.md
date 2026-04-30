@@ -1,210 +1,169 @@
-# ⭐ My-Starzy-Github-
+# ⭐ StarKB — GitHub Stars Knowledge Base
 
-> **AI-powered analysis of your GitHub starred repositories** — powered by 11 free AI providers and 8 specialized agents.
-
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
-[![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://react.dev)
-[![Free AI](https://img.shields.io/badge/AI-100%25%20Free-yellow.svg)](#ai-providers)
-[![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
+> Transform your GitHub stars into a structured, AI-powered knowledge base with **16 free AI providers**, **9 parallel AI agents**, and **full progress persistence**.
 
 ---
 
-## 🚀 What It Does
+## 🚀 What is StarKB?
 
-My-Starzy-Github- analyzes all your GitHub starred repositories using a **multi-agent AI pipeline**:
-
-| Agent | What It Does |
-|-------|-------------|
-| ⭐ **GitHub Stars** | Fetches all your starred repos via GitHub API |
-| 📝 **Summarizer** | Generates AI summaries for each repo |
-| 🗂 **Categorizer** | Clusters repos by topic, language, and purpose |
-| 📈 **Trend Analyst** | Identifies technology trends in your stars |
-| 💡 **Recommender** | Suggests repos you might like based on your stars |
-| 🔒 **Security Audit** | Scans for security risks, abandoned repos, license issues |
-| 📖 **Readability** | Scores documentation quality for each repo |
-| 📄 **README Generator** | Creates a curated README of your starred repos |
+StarKB analyzes your GitHub starred repositories using AI and generates:
+- **Deep structured analysis** of every repo (domain, security, health, commercial, AI role, etc.)
+- **Project roadmaps** with copy-paste AI prompts tailored to your starred tools
+- **Exportable knowledge base** in Markdown format, optionally synced to Google Drive
 
 ---
 
-## 🤖 AI Providers (All 100% Free)
+## 🤖 Multi-Agent Architecture
 
-The app uses **11 free AI providers** with automatic fallback — if one hits a rate limit, it switches to the next:
+StarKB uses **9 specialized AI agents** running in **parallel** via `Promise.allSettled`:
 
-| # | Provider | Free Tier | Model |
-|---|----------|-----------|-------|
-| 1 | **Cerebras** ⚡ | Unlimited (18K tokens/sec) | Llama-3.3-70B |
-| 2 | **Groq** 🚀 | 60 RPM, 300K TPM | Llama-3.3-70B |
-| 3 | **SambaNova** 🧠 | Unlimited free | Llama-3.3-70B |
-| 4 | **OpenRouter** 🌐 | 50+ free models | Llama-3.3-70B |
-| 5 | **Together AI** 🤝 | Free `:free` models | Llama-3.3-70B |
-| 6 | **Mistral AI** 🌊 | 1M tokens/month | mistral-small |
-| 7 | **Google Gemini** ✨ | 1500 req/day | gemini-1.5-flash |
-| 8 | **Fireworks AI** 🎆 | $1 credit/month | Llama-3.1-70B |
-| 9 | **Cohere** 🔮 | 1000 calls/month | command-r-plus |
-| 10 | **HuggingFace** 🤗 | 300 req/hr | Mistral-7B |
-| 11 | **Ollama** 🦙 | Local, unlimited | llama3.2 |
+| Agent | Responsibility |
+|-------|---------------|
+| 🏗️ ArchitectAgent | Domain, type, language, topics |
+| 🔒 SecurityAgent | Risk level, indicators, Dockerfile/script analysis |
+| 💚 HealthAgent | Sustainability, maintenance score, bus factor |
+| 💰 CommercialAgent | License, pricing model, open-source status |
+| 📝 SummarizerAgent | Short snippet, LLM semantic tags |
+| 🔍 ProblemAgent | Problems addressed, solutions, real-world evidence |
+| 🕳️ GapsAgent | Known limitations, missing cases, open questions |
+| 🧠 AIRoleAgent | Role in AI systems, LLM tools, integration patterns |
+| 💡 SmartIdeaAgent | Core insight, reasoning pattern, transferable patterns |
 
-> **Priority order:** Cerebras → Groq → SambaNova → OpenRouter → Together → Mistral → Gemini → Fireworks → Cohere → HuggingFace → Ollama
+Each agent saves its result to **IndexedDB immediately** after completion — so if the browser crashes mid-analysis, progress is never lost.
 
 ---
 
-## 💾 Progress Saving & Resume
+## 🆓 Free & Unlimited AI Providers (16 total)
 
-Every agent **saves its progress** before moving to the next task. If the analysis is interrupted:
+### Tier 1 — Fastest & Unlimited
 
-- ✅ Completed agents are **not re-run**
-- ✅ Partially completed agents **resume from last checkpoint**
-- ✅ All results are saved to `data/sessions/<session_id>/`
-- ✅ Resume via the UI or `POST /api/sessions/{id}/resume`
+| Provider | Model | Limit | Get Key |
+|----------|-------|-------|---------|
+| **Cerebras** ⚡ | Llama 3.3 70B | **UNLIMITED FREE** (18k tokens/sec!) | [cloud.cerebras.ai](https://cloud.cerebras.ai) |
+| **Groq** | Llama 3.3 70B | 14,400 req/day FREE | [console.groq.com](https://console.groq.com/keys) |
+| **SambaNova** | Meta Llama 3.3 70B | **UNLIMITED FREE** | [cloud.sambanova.ai](https://cloud.sambanova.ai) |
+| **Mistral** | Mistral Small | 1M tokens/month FREE | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+| **Gemini** | Gemini 2.0 Flash | 1M tokens/min FREE | [aistudio.google.com](https://aistudio.google.com/app/apikey) |
 
-Progress is saved as atomic JSON checkpoints — no data loss even on crash.
+### Tier 2 — Good Free Tiers
+
+| Provider | Model | Limit | Get Key |
+|----------|-------|-------|---------|
+| **OpenRouter** | Llama 3.3 70B :free | Free models, no CC | [openrouter.ai](https://openrouter.ai/keys) |
+| **GitHub Models** | GPT-4o-mini, Llama | Free via GitHub token | [github.com/settings/tokens](https://github.com/settings/tokens) |
+| **DeepInfra** | Llama 3.3 70B | Free tier | [deepinfra.com](https://deepinfra.com/dash/api_keys) |
+| **Novita AI** | Llama 3.1 70B | Free tier | [novita.ai](https://novita.ai/settings#key-management) |
+| **Lepton AI** | Llama 3 70B | Free tier | [dashboard.lepton.ai](https://dashboard.lepton.ai/credentials) |
+| **Chutes AI** | DeepSeek R1, Llama | Free tier | [chutes.ai](https://chutes.ai/app/api-token) |
+
+### Tier 3 — Small Monthly Credit
+
+| Provider | Model | Limit | Get Key |
+|----------|-------|-------|---------|
+| **Fireworks AI** | Llama 3.1 70B | $1/month FREE | [fireworks.ai](https://fireworks.ai/account/api-keys) |
+| **Together AI** | Llama 3 70B | $1/month FREE | [api.together.xyz](https://api.together.xyz) |
+| **Cohere** | Command R+ | 1000 calls/month | [dashboard.cohere.com](https://dashboard.cohere.com/api-keys) |
+| **HuggingFace** | Llama 3 8B | Free serverless | [huggingface.co](https://huggingface.co/settings/tokens) |
+
+### Tier 4 — Local / Offline
+
+| Provider | Model | Limit | Install |
+|----------|-------|-------|---------|
+| **Ollama** | Any local model | **UNLIMITED, offline** | [ollama.ai](https://ollama.ai) |
 
 ---
 
-## 🏗 Architecture
+## 💾 Progress Persistence System
+
+StarKB saves progress at **every stage** so you can always resume:
+
+| Stage | What's Saved | Where |
+|-------|-------------|-------|
+| Wizard step | Current step (0-5) | `localStorage.wizardStep` |
+| API keys | All provider keys | `localStorage.aiKeys` |
+| GitHub token | Auth token | `localStorage.githubToken` |
+| Repo fetch | All repos + metadata | IndexedDB (`StarDatabase`) |
+| Per-agent result | Each agent's output immediately | IndexedDB per repo |
+| Orchestrator stage | filtering → filtered → building → done | `localStorage.orchestrator_progress` |
+| Roadmap output | Full generated roadmap | `localStorage.orchestrator_progress` |
+
+**Resume Banner**: If you close the browser mid-analysis, a banner appears on next load offering to resume from where you left off.
+
+---
+
+## 🏗️ Architecture
 
 ```
-My-Starzy-Github-/
-├── backend/
-│   ├── agents/                    # 8 specialized AI agents
-│   │   ├── github_stars_agent.py
-│   │   ├── summarizer_agent.py
-│   │   ├── categorizer_agent.py
-│   │   ├── trend_analyst_agent.py
-│   │   ├── recommender_agent.py
-│   │   ├── security_audit_agent.py  ← NEW
-│   │   ├── readability_agent.py
-│   │   └── readme_generator_agent.py
-│   ├── providers/                 # 11 free AI providers
-│   │   ├── manager.py             # Unified interface + auto-fallback
-│   │   ├── base.py
-│   │   ├── cerebras_provider.py
-│   │   ├── groq_provider.py
-│   │   ├── sambanova_provider.py  ← NEW
-│   │   ├── fireworks_provider.py  ← NEW
-│   │   ├── cohere_provider.py     ← NEW
-│   │   └── ...8 more providers
-│   ├── core/
-│   │   ├── orchestrator.py        # Multi-agent coordinator
-│   │   └── progress_manager.py    # Checkpoint save/resume
-│   ├── api/
-│   │   └── app.py                 # FastAPI + SSE endpoints
-│   └── pipeline.py                # Main 8-stage pipeline
-├── frontend/
-│   ├── index.html                 # React SPA (no build step needed)
-│   └── src/
-│       ├── components/            # ProgressBar, RepoCard, SecurityBadge, ProviderStatus
-│       ├── pages/                 # Dashboard, AnalysisPage, ResultsPage
-│       ├── store/                 # App state (useReducer)
-│       └── utils/                 # API client, SSE helpers
-├── .env.example                   # All 11 provider keys template
-├── requirements.txt
-└── Dockerfile
+StarKBWizard (React)
+├── Step 0: Welcome
+├── Step 1: GitHub Token + Google Drive Auth
+├── Step 2: AI Provider Keys (16 providers)
+├── Step 3: Intent (Backup / Build)
+├── Step 4: Analysis Pipeline
+│   ├── fetchStarredRepos() → IndexedDB
+│   ├── fetchRepoDeepContext() → IndexedDB (resume-aware)
+│   └── runBatchAnalysis() → 9 agents × N repos (parallel)
+│       ├── ArchitectAgent
+│       ├── SecurityAgent
+│       ├── HealthAgent
+│       ├── CommercialAgent
+│       ├── SummarizerAgent
+│       ├── ProblemAgent
+│       ├── GapsAgent
+│       ├── AIRoleAgent
+│       └── SmartIdeaAgent
+└── Step 5: Results (Roadmap / KB Export)
+
+lib/
+├── ai.ts          — 16 provider unified layer + smart rotation
+├── agents.ts      — 9 parallel AI agents + batch orchestration
+├── orchestrator.ts — Roadmap generation + progress persistence
+├── github.ts      — GitHub API + deep context fetching
+├── db.ts          — Dexie IndexedDB schema
+├── export.ts      — Markdown KB generation
+└── gdrive.ts      — Google Drive sync
 ```
 
 ---
 
-## ⚡ Quick Start
-
-### 1. Clone & Install
+## 🚀 Quick Start
 
 ```bash
+# 1. Clone
 git clone https://github.com/YOUR_USERNAME/My-Starzy-Github-
 cd My-Starzy-Github-
-pip install -r requirements.txt
+
+# 2. Install
+npm install
+
+# 3. Configure
+cp .env.example .env.local
+# Add at least ONE provider key (Cerebras or Groq recommended — both free)
+
+# 4. Run
+npm run dev
 ```
 
-### 2. Configure API Keys
-
-```bash
-cp .env.example .env
-# Edit .env — add at least ONE AI provider key
-# Recommended: Cerebras (unlimited free) or Groq (fastest)
-```
-
-### 3. Run
-
-```bash
-python -m backend.api.app
-# Open: http://localhost:8080
-```
-
-### 4. Docker
-
-```bash
-docker build -t my-starzy-github .
-docker run -p 8080:8080 --env-file .env my-starzy-github
-```
+Open [http://localhost:3000](http://localhost:3000) and follow the wizard.
 
 ---
 
-## 🔌 API Endpoints
+## 📋 Requirements
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/sessions` | Start new analysis |
-| `GET` | `/api/sessions/{id}` | Get session status |
-| `GET` | `/api/sessions/{id}/stream` | SSE progress stream |
-| `POST` | `/api/sessions/{id}/resume` | Resume interrupted session |
-| `GET` | `/api/sessions/{id}/results` | Get full results |
-| `GET` | `/api/sessions/{id}/export` | Export as JSON/Markdown |
-| `GET` | `/api/providers/status` | AI provider health check |
-| `PUT` | `/api/providers/keys` | Update provider API keys |
+- Node.js 18+
+- At least one free AI provider key (see table above)
+- GitHub Personal Access Token (for fetching starred repos)
 
 ---
 
-## 📊 Results
+## 🔒 Privacy
 
-After analysis, you get:
-
-- **Overview** — stats, top categories, language distribution
-- **Repos Explorer** — searchable/filterable list with AI summaries
-- **Security Audit** — risk scores, high-risk repos, recommendations
-- **Trend Analysis** — technology trends in your stars
-- **Recommendations** — repos you might like
-- **Generated README** — curated markdown of your starred repos
-
----
-
-## 🛡 Security
-
-- GitHub tokens stored in `localStorage` only (never sent to third parties)
-- AI provider keys stored in `.env` (never committed to git)
-- All API calls use HTTPS
-- No telemetry or analytics
-
----
-
-## 🧪 Testing
-
-```bash
-# Install test dependencies
-pip install pytest pytest-asyncio
-
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --tb=short -v
-```
-
-**Test coverage:**
-| Module | Tests | Status |
-|--------|-------|--------|
-| `providers/` — BaseProvider, AIMessage, AIResponse | 19 | ✅ |
-| `providers/` — SambaNova, Fireworks, Cohere | 8 | ✅ |
-| `providers/` — AIProviderManager | 5 | ✅ |
-| `core/progress_manager` — Session lifecycle | 20 | ✅ |
-| `agents/security_audit_agent` — Heuristics + AI | 20 | ✅ |
-| **Total** | **59** | **✅ All pass** |
+- All data is stored **locally** in your browser's IndexedDB
+- API keys are stored in `localStorage` (never sent to any server except the AI provider)
+- Google Drive sync is optional and uses OAuth
 
 ---
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE)
-
----
-
-*Built with ❤️ using 11 free AI providers and 8 specialized agents.*
+MIT
