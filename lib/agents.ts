@@ -553,34 +553,47 @@ export async function runMultiAgentAnalysis(
 
   let successCount = 0;
   let failCount = 0;
+  const checkpointPromises: Promise<void>[] = [];
+  const mergedData: Partial<RepoAnalysis> = {};
 
   for (const r of agentResults) {
     if (r.success) {
       successCount++;
       log('success', r.agent, `✓ ${r.agent} completed in ${r.durationMs}ms via ${r.providerId}`);
       if (r.data) {
-        // 1. Save to dedicated agentCheckpoints table (for resume-on-crash)
+        // 1. Queue checkpoint save (for resume-on-crash)
         if (r.providerId !== 'checkpoint') {
-          // Only save new results, not ones we loaded from checkpoint
-          await saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs);
+          checkpointPromises.push(saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs));
         }
-        // 2. Merge into repo record immediately (live progress)
-        const current = await db.repos.get(repo.id);
-        if (current) {
-          await db.repos.put({
-            ...current,
-            analysisResult: {
-              ...(current.analysisResult || {}),
-              ...r.data,
-            } as RepoAnalysis,
-          });
-        }
+        // 2. Accumulate data for consolidated repo update
+        Object.assign(mergedData, r.data);
       }
     } else {
       failCount++;
       log('error', r.agent, `✗ ${r.agent} failed: ${r.error}`);
     }
   }
+
+  // 3. Perform consolidated database updates in parallel
+  await Promise.all([
+    // Save all agent checkpoints
+    ...checkpointPromises,
+    // Update the repository record once with all new results
+    (async () => {
+      if (successCount > 0) {
+        const current = await db.repos.get(repo.id);
+        if (current) {
+          await db.repos.put({
+            ...current,
+            analysisResult: {
+              ...(current.analysisResult || {}),
+              ...mergedData,
+            } as RepoAnalysis,
+          });
+        }
+      }
+    })(),
+  ]);
 
   const analysis = mergeAgentResults(agentResults);
 
