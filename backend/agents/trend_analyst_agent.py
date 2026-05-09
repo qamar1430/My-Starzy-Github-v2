@@ -122,56 +122,83 @@ class TrendAnalystAgent(BaseAgent):
 
     def _compute_trends(self, repos: list[dict]) -> dict:
         """Compute statistical trends from repo data."""
-        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
-        topics = Counter(t for r in repos for t in r.get("topics", []))
+        from datetime import datetime, timezone, timedelta
 
-        # Star ranges
-        star_ranges = {"0-100": 0, "100-1K": 0, "1K-10K": 0, "10K-100K": 0, "100K+": 0}
+        languages = defaultdict(int)
+        topics = defaultdict(int)
+
+        star_0_100 = 0
+        star_100_1k = 0
+        star_1k_10k = 0
+        star_10k_100k = 0
+        star_100k_plus = 0
+
+        years: dict[str, int] = defaultdict(int)
+        recent = []
+        archived_count = 0
+        total = len(repos)
+
+        now = datetime.now(timezone.utc)
+        cutoff_date = now - timedelta(days=180)
+        # GitHub ISO 8601 dates can be lexicographically compared
+        # formatted like: '2023-01-01T00:00:00Z'
+        cutoff_str = cutoff_date.isoformat().replace("+00:00", "Z")
+
         for r in repos:
+            # 1. Languages
+            lang = r.get("language")
+            if lang:
+                languages[lang] += 1
+
+            # 2. Topics
+            r_topics = r.get("topics")
+            if r_topics:
+                for t in r_topics:
+                    topics[t] += 1
+
+            # 3. Star ranges
             s = r.get("stars", 0)
             if s < 100:
-                star_ranges["0-100"] += 1
+                star_0_100 += 1
             elif s < 1000:
-                star_ranges["100-1K"] += 1
+                star_100_1k += 1
             elif s < 10000:
-                star_ranges["1K-10K"] += 1
+                star_1k_10k += 1
             elif s < 100000:
-                star_ranges["10K-100K"] += 1
+                star_10k_100k += 1
             else:
-                star_ranges["100K+"] += 1
+                star_100k_plus += 1
 
-        # Creation year distribution
-        years: dict[str, int] = defaultdict(int)
-        for r in repos:
-            created = r.get("created_at", "")
+            # 4. Creation year distribution
+            created = r.get("created_at")
             if created:
-                year = created[:4]
-                years[year] += 1
+                years[created[:4]] += 1
 
-        # Recently updated (last 6 months)
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
-        recent = []
-        for r in repos:
-            updated = r.get("updated_at", "")
-            if updated:
-                try:
-                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days_ago = (now - dt).days
-                    if days_ago < 180:
-                        recent.append(r["full_name"])
-                except Exception:
-                    pass
+            # 5. Recently updated (last 6 months)
+            updated = r.get("updated_at")
+            if updated and updated > cutoff_str:
+                if "full_name" in r:
+                    recent.append(r["full_name"])
+
+            # 6. Archived count
+            if r.get("is_archived"):
+                archived_count += 1
 
         return {
-            "languages": dict(languages.most_common(15)),
-            "topics": dict(topics.most_common(20)),
-            "star_ranges": star_ranges,
+            "languages": dict(Counter(languages).most_common(15)),
+            "topics": dict(Counter(topics).most_common(20)),
+            "star_ranges": {
+                "0-100": star_0_100,
+                "100-1K": star_100_1k,
+                "1K-10K": star_1k_10k,
+                "10K-100K": star_10k_100k,
+                "100K+": star_100k_plus
+            },
             "creation_years": dict(sorted(years.items())),
             "recently_updated_count": len(recent),
             "recently_updated": recent[:20],
-            "archived_count": sum(1 for r in repos if r.get("is_archived")),
-            "total": len(repos),
+            "archived_count": archived_count,
+            "total": total,
         }
 
     async def _ai_analyze_trends(self, stats: dict, repos: list[dict]) -> dict:
