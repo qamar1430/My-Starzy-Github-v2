@@ -243,3 +243,24 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+def test_resume_session_with_bad_json(pm):
+    """
+    Test that when the database contains invalid JSON in the result column,
+    resume_session falls back to returning the raw string instead of failing.
+    """
+    pm.create_session("resume-bad-json", "user", total_repos=1)
+
+    # Manually insert bad JSON using the connection directly
+    with pm._conn() as conn:
+        conn.execute(
+            """INSERT INTO tasks (session_id, task_name, status, result)
+               VALUES (?, ?, ?, ?)""",
+            ("resume-bad-json", "test_task", "completed", "this is not valid json {")
+        )
+
+    state = pm.resume_session("resume-bad-json")
+
+    assert state is not None
+    assert "test_task" in state["completed_tasks"]
+    assert state["completed_tasks"]["test_task"] == "this is not valid json {"
