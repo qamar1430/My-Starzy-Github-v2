@@ -142,8 +142,9 @@ export default function StarKBWizard() {
       } else {
         toast.error(lang === 'ar' ? 'تم رفض إذن Drive.' : 'Drive permission was denied.');
       }
-    } catch (error: any) {
-      toast.error(error.message || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : '';
+      toast.error(msg || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
     } finally {
       setSyncing(false);
     }

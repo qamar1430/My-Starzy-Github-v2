@@ -62,7 +62,8 @@ export async function GET(req: NextRequest) {
     `;
     
     return new NextResponse(htmlResponse, { headers: { 'Content-Type': 'text/html' } });
-  } catch (error: any) {
-    return new NextResponse(`Error: ${error.message}`, { status: 500 });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    return new NextResponse(`Error: ${msg}`, { status: 500 });
   }
 }
