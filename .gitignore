@@ -5,3 +5,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Python compilation artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
