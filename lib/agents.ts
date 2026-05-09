@@ -554,6 +554,11 @@ export async function runMultiAgentAnalysis(
   let successCount = 0;
   let failCount = 0;
 
+  // Read repo once to avoid N+1 queries during merge
+  let currentRepo = await db.repos.get(repo.id);
+  let hasUpdates = false;
+  let accumulatedAnalysis = currentRepo?.analysisResult || {};
+
   for (const r of agentResults) {
     if (r.success) {
       successCount++;
@@ -564,22 +569,26 @@ export async function runMultiAgentAnalysis(
           // Only save new results, not ones we loaded from checkpoint
           await saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs);
         }
-        // 2. Merge into repo record immediately (live progress)
-        const current = await db.repos.get(repo.id);
-        if (current) {
-          await db.repos.put({
-            ...current,
-            analysisResult: {
-              ...(current.analysisResult || {}),
-              ...r.data,
-            } as RepoAnalysis,
-          });
-        }
+
+        // Accumulate changes for a single write
+        accumulatedAnalysis = {
+          ...accumulatedAnalysis,
+          ...r.data,
+        };
+        hasUpdates = true;
       }
     } else {
       failCount++;
       log('error', r.agent, `✗ ${r.agent} failed: ${r.error}`);
     }
+  }
+
+  // 2. Merge into repo record once (live progress)
+  if (currentRepo && hasUpdates) {
+    await db.repos.put({
+      ...currentRepo,
+      analysisResult: accumulatedAnalysis as RepoAnalysis,
+    });
   }
 
   const analysis = mergeAgentResults(agentResults);
