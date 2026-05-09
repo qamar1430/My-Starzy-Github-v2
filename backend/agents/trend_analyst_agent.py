@@ -13,7 +13,7 @@ import json
 import logging
 import time
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from ..core.orchestrator import BaseAgent, AgentTask, AgentResult
@@ -125,43 +125,55 @@ class TrendAnalystAgent(BaseAgent):
         languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
         topics = Counter(t for r in repos for t in r.get("topics", []))
 
-        # Star ranges
-        star_ranges = {"0-100": 0, "100-1K": 0, "1K-10K": 0, "10K-100K": 0, "100K+": 0}
+        star_0_100 = 0
+        star_100_1k = 0
+        star_1k_10k = 0
+        star_10k_100k = 0
+        star_100k_plus = 0
+
+        years: dict[str, int] = defaultdict(int)
+        recent = []
+        archived_count = 0
+
+        # Calculate ISO 8601 string cutoff for 6 months ago to allow string comparison
+        now = datetime.now(timezone.utc)
+        cutoff_str = (now - timedelta(days=180)).isoformat().replace("+00:00", "Z")
+
+        recent_append = recent.append
+
         for r in repos:
             s = r.get("stars", 0)
             if s < 100:
-                star_ranges["0-100"] += 1
+                star_0_100 += 1
             elif s < 1000:
-                star_ranges["100-1K"] += 1
+                star_100_1k += 1
             elif s < 10000:
-                star_ranges["1K-10K"] += 1
+                star_1k_10k += 1
             elif s < 100000:
-                star_ranges["10K-100K"] += 1
+                star_10k_100k += 1
             else:
-                star_ranges["100K+"] += 1
+                star_100k_plus += 1
 
-        # Creation year distribution
-        years: dict[str, int] = defaultdict(int)
-        for r in repos:
-            created = r.get("created_at", "")
+            created = r.get("created_at")
             if created:
-                year = created[:4]
-                years[year] += 1
+                years[created[:4]] += 1
 
-        # Recently updated (last 6 months)
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
-        recent = []
-        for r in repos:
-            updated = r.get("updated_at", "")
-            if updated:
-                try:
-                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days_ago = (now - dt).days
-                    if days_ago < 180:
-                        recent.append(r["full_name"])
-                except Exception:
-                    pass
+            updated = r.get("updated_at")
+            if updated and updated > cutoff_str:
+                full_name = r.get("full_name")
+                if full_name:
+                    recent_append(full_name)
+
+            if r.get("is_archived"):
+                archived_count += 1
+
+        star_ranges = {
+            "0-100": star_0_100,
+            "100-1K": star_100_1k,
+            "1K-10K": star_1k_10k,
+            "10K-100K": star_10k_100k,
+            "100K+": star_100k_plus,
+        }
 
         return {
             "languages": dict(languages.most_common(15)),
@@ -170,7 +182,7 @@ class TrendAnalystAgent(BaseAgent):
             "creation_years": dict(sorted(years.items())),
             "recently_updated_count": len(recent),
             "recently_updated": recent[:20],
-            "archived_count": sum(1 for r in repos if r.get("is_archived")),
+            "archived_count": archived_count,
             "total": len(repos),
         }
 
