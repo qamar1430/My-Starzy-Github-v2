@@ -1,0 +1,5 @@
+🎯 What: Added `test_resume_session_with_bad_json_result` to verify that when a task's result in the DB contains invalid JSON, the progress manager safely falls back to returning the raw string instead of crashing.
+
+📊 Coverage: Covers the `Exception` block in `resume_session` where `json.loads` fails. Also added `*.pyc` to `.gitignore` to stop tracking python cache files.
+
+✨ Result: Increased test coverage for error paths in the progress manager.
