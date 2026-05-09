@@ -5,8 +5,7 @@ All providers implement this interface for unified access.
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
-import time
+from typing import Any
 import logging
 
 logger = logging.getLogger(__name__)
@@ -55,7 +54,7 @@ class BaseProvider(ABC):
 
     @abstractmethod
     def is_available(self) -> bool:
-        """Check if this provider is currently available (has API key, etc.)."""
+        """Check if this provider is currently available (has API key)."""
         ...
 
     def _track(self, response: AIResponse) -> None:
