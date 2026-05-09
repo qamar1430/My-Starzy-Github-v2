@@ -14,10 +14,9 @@ var ResultsPage = (function() {
     var activeTab = state.activeTab || 'overview';
     var repoFilters = state.repoFilters || {};
 
-    var loadingResults = useState(false)[0];
-    var setLoadingResults = useState(false)[1];
     var loadingState = useState(false);
-    loadingResults = loadingState[0]; setLoadingResults = loadingState[1];
+    var loadingResults = loadingState[0];
+    var setLoadingResults = loadingState[1];
 
     var searchState = useState(repoFilters.search || '');
     var searchInput = searchState[0];

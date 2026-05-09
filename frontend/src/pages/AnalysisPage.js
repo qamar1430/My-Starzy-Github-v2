@@ -33,10 +33,9 @@ var AnalysisPage = (function() {
     var providers = state.providers;
 
     var eventSourceRef = { current: null };
-    var activityLog = useState([])[0];
-    var setActivityLog = useState([])[1];
     var activityState = useState([]);
-    activityLog = activityState[0]; setActivityLog = activityState[1];
+    var activityLog = activityState[0];
+    var setActivityLog = activityState[1];
 
     // Start or resume session on mount
     useEffect(function() {
