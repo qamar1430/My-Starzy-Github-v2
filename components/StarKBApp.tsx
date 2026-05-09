@@ -143,8 +143,16 @@ function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: any) {
     </button>
   );
 }
+interface SettingsTabProps {
+  githubToken: string;
+  providers: AIProvider[];
+  onSaveDocs: (token: string) => void;
+  onSaveProviders: (providers: AIProvider[]) => void;
+  lang: string;
+}
 
-function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang }: any) {
+
+function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang }: SettingsTabProps) {
   const [gt, setGt] = useState(githubToken);
   const [localProv, setLocalProv] = useState<AIProvider[]>(providers);
   const [addDrop, setAddDrop] = useState(false);
