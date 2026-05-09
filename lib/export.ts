@@ -109,9 +109,9 @@ ${res.smart_idea.smart_idea}
 ${res.smart_idea.transferable_patterns?.map(p => `- ${p}`).join('\n') || ''}
 
 **Problems and solutions:**
-- **Problems addressed:** \\n  - ${res.problems.problems_addressed?.join('\\n  - ')}
-- **Solutions proposed:** \\n  - ${res.problems.solutions_proposed?.join('\\n  - ')}
-- **Real-world evidence:** ${res.problems.real_world_evidence.toUpperCase()}
+- **Problems addressed:** \n  - ${res.problems.problems_addressed?.join('\n  - ')}
+- **Solutions proposed:** \n  - ${res.problems.solutions_proposed?.join('\n  - ')}
+- **Real-world evidence:** ${res.problems.real_world_evidence?.toUpperCase() || 'UNKNOWN'}
 - **Real-world cases:** ${res.problems.real_world_cases?.join(', ') || 'None'}
 - **Limitations:** ${res.gaps.known_limitations?.join(', ')}
 
@@ -138,7 +138,7 @@ ${res.books_reports?.how_to_use_as_reference || 'Can be utilized based on its pr
 - **Last Commit:** ${res.health?.last_commit_date || r.lastCommitSha || 'Unknown'}
 
 **Tags:**
-${(res.summary.tags_for_llm || []).map(t => `#${t.replace(/\\s+/g, '-')}`).join(' ')}
+${(res.summary.tags_for_llm || []).map(t => `#${t.replace(/\s+/g, '-')}`).join(' ')}
 
 ---
 
