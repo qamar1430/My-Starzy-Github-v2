@@ -5,3 +5,10 @@ coverage/
 *.log
 .env*
 !.env.example
+backend/agents/__pycache__/
+backend/core/__pycache__/
+backend/providers/__pycache__/
+tests/__pycache__/
+backend/__pycache__/
+__pycache__/
+*.pyc
