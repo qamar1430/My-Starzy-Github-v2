@@ -42,9 +42,19 @@ app = FastAPI(
     version="2.0.0",
 )
 
+# Secure CORS Origins logic
+CORS_ORIGINS = []
+if os.getenv("APP_URL"):
+    CORS_ORIGINS.append(os.getenv("APP_URL"))
+if os.getenv("CORS_ORIGINS"):
+    CORS_ORIGINS.extend([origin.strip() for origin in os.getenv("CORS_ORIGINS").split(",") if origin.strip()])
+
+if not CORS_ORIGINS:
+    CORS_ORIGINS = ["http://localhost:3000", "http://localhost:8080"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
