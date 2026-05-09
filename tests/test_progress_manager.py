@@ -3,7 +3,6 @@ Tests for ProgressManager — checkpoint save/load/resume logic.
 Uses the actual ProgressManager API: create_session, start_task, complete_task, resume_session.
 """
 import pytest
-import asyncio
 import json
 import os
 import sys
