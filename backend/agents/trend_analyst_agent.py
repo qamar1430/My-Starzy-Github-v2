@@ -8,6 +8,7 @@ Identifies:
 - Topic evolution over time
 - Emerging vs declining technologies
 """
+
 from __future__ import annotations
 import json
 import logging
@@ -88,8 +89,11 @@ class TrendAnalystAgent(BaseAgent):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping trend analysis (already done)")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=cached, duration_ms=0,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=cached,
+                duration_ms=0,
             )
 
         self.pm.start_task(session_id, task_id)
@@ -107,27 +111,59 @@ class TrendAnalystAgent(BaseAgent):
             self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=result,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=result,
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
         except Exception as e:
             self.pm.fail_task(session_id, task_id, str(e))
             logger.error(f"TrendAnalyst failed: {e}")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=False, error=str(e),
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=False,
+                error=str(e),
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
 
     def _compute_trends(self, repos: list[dict]) -> dict:
         """Compute statistical trends from repo data."""
-        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
-        topics = Counter(t for r in repos for t in r.get("topics", []))
+        from datetime import datetime, timezone, timedelta
 
-        # Star ranges
+        languages = {}
+        topics = {}
         star_ranges = {"0-100": 0, "100-1K": 0, "1K-10K": 0, "10K-100K": 0, "100K+": 0}
+        years: dict[str, int] = {}
+        recent = []
+        archived_count = 0
+
+        now = datetime.now(timezone.utc)
+        recent_append = recent.append
+
+        # Determine 6-month cutoff as ISO 8601 string for fast string comparison
+        cutoff_date = (now - timedelta(days=180)).isoformat()
+        if cutoff_date.endswith("+00:00"):
+            cutoff_str = cutoff_date.replace("+00:00", "Z")
+        else:
+            cutoff_str = cutoff_date.replace("+00:00", "")
+            if not cutoff_str.endswith("Z"):
+                cutoff_str += "Z"
+
         for r in repos:
+            # Language
+            lang = r.get("language")
+            if lang:
+                languages[lang] = languages.get(lang, 0) + 1
+
+            # Topics
+            t_list = r.get("topics")
+            if t_list:
+                for t in t_list:
+                    topics[t] = topics.get(t, 0) + 1
+
+            # Stars
             s = r.get("stars", 0)
             if s < 100:
                 star_ranges["0-100"] += 1
@@ -140,37 +176,29 @@ class TrendAnalystAgent(BaseAgent):
             else:
                 star_ranges["100K+"] += 1
 
-        # Creation year distribution
-        years: dict[str, int] = defaultdict(int)
-        for r in repos:
-            created = r.get("created_at", "")
+            # Created year
+            created = r.get("created_at")
             if created:
                 year = created[:4]
-                years[year] += 1
+                years[year] = years.get(year, 0) + 1
 
-        # Recently updated (last 6 months)
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
-        recent = []
-        for r in repos:
-            updated = r.get("updated_at", "")
-            if updated:
-                try:
-                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days_ago = (now - dt).days
-                    if days_ago < 180:
-                        recent.append(r["full_name"])
-                except Exception:
-                    pass
+            # Recently updated
+            updated = r.get("updated_at")
+            if updated and updated > cutoff_str:
+                recent_append(r.get("full_name"))
+
+            # Archived count
+            if r.get("is_archived"):
+                archived_count += 1
 
         return {
-            "languages": dict(languages.most_common(15)),
-            "topics": dict(topics.most_common(20)),
+            "languages": dict(Counter(languages).most_common(15)),
+            "topics": dict(Counter(topics).most_common(20)),
             "star_ranges": star_ranges,
             "creation_years": dict(sorted(years.items())),
             "recently_updated_count": len(recent),
             "recently_updated": recent[:20],
-            "archived_count": sum(1 for r in repos if r.get("is_archived")),
+            "archived_count": archived_count,
             "total": len(repos),
         }
 
