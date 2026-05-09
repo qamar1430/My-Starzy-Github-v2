@@ -15,11 +15,9 @@ import sqlite3
 import json
 import time
 import logging
-import os
-import shutil
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +114,18 @@ class ProgressManager:
                 """INSERT OR REPLACE INTO sessions
                    (session_id, github_username, status, created_at, updated_at, total_repos, metadata)
                    VALUES (?, ?, 'running', ?, ?, ?, ?)""",
-                (session_id, github_username, now, now, total_repos, json.dumps(metadata or {})),
+                (
+                    session_id,
+                    github_username,
+                    now,
+                    now,
+                    total_repos,
+                    json.dumps(metadata or {}),
+                ),
             )
-        logger.info(f"Session created: {session_id} for @{github_username} ({total_repos} repos)")
+        logger.info(
+            f"Session created: {session_id} for @{github_username} ({total_repos} repos)"
+        )
         return session_id
 
     def get_session(self, session_id: str) -> Optional[Dict]:
@@ -133,7 +140,9 @@ class ProgressManager:
         d["metadata"] = json.loads(d.get("metadata") or "{}")
         return d
 
-    def update_session_status(self, session_id: str, status: str, metadata: Optional[Dict] = None):
+    def update_session_status(
+        self, session_id: str, status: str, metadata: Optional[Dict] = None
+    ):
         """Update session status (running/completed/failed/paused)."""
         now = time.time()
         with self._conn() as conn:
@@ -217,7 +226,9 @@ class ProgressManager:
             )
         logger.debug(f"✅ Task saved: {task_name} [{session_id[:8]}]")
 
-    def fail_task(self, session_id: str, task_name: str, error: str, increment_retry: bool = True):
+    def fail_task(
+        self, session_id: str, task_name: str, error: str, increment_retry: bool = True
+    ):
         """Mark a task as failed with error message. Increments retry counter."""
         now = time.time()
         with self._conn() as conn:
@@ -259,7 +270,10 @@ class ProgressManager:
             ).fetchone()
         if not row or not row["result"]:
             return None
-        return json.loads(row["result"])
+        try:
+            return json.loads(row["result"])
+        except Exception:
+            return row["result"]
 
     def is_task_completed(self, session_id: str, task_name: str) -> bool:
         """Check if a task was already completed (for resume logic)."""
@@ -417,7 +431,11 @@ class ProgressManager:
         avg_duration = sum(durations) / len(durations) if durations else 0
         tasks_per_min = (done / elapsed * 60) if elapsed > 0 and done > 0 else 0
         remaining = counts["pending"] + counts["running"]
-        eta = (remaining / tasks_per_min * 60) if tasks_per_min > 0 and remaining > 0 else None
+        eta = (
+            (remaining / tasks_per_min * 60)
+            if tasks_per_min > 0 and remaining > 0
+            else None
+        )
 
         return {
             "total": total,
@@ -436,7 +454,9 @@ class ProgressManager:
 
     # ─── Export / Import ──────────────────────────────────────────────────────
 
-    def export_checkpoint(self, session_id: str, output_path: Optional[str] = None) -> str:
+    def export_checkpoint(
+        self, session_id: str, output_path: Optional[str] = None
+    ) -> str:
         """
         Export a session and all its tasks to a JSON file.
         Returns the path to the exported file.
