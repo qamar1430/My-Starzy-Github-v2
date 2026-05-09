@@ -48,7 +48,7 @@ var AnalysisPage = (function() {
       return function() {
         if (eventSourceRef.current) eventSourceRef.current.close();
       };
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     function addLog(msg) {
       setActivityLog(function(prev) {
