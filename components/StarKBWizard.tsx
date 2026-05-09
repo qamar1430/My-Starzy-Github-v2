@@ -17,6 +17,7 @@ import { db } from '@/lib/db';
 import { generateMarkdownKB } from '@/lib/export';
 import { filterSemanticallyRelevantRepos, buildProjectRoadmap } from '@/lib/orchestrator';
 import { GDriveManager } from '@/lib/gdrive';
+import { ProviderType, ProviderConfig } from "@/lib/ai";
 import { toast } from 'sonner';
 
 export default function StarKBWizard() {
@@ -203,9 +204,9 @@ export default function StarKBWizard() {
       } else {
         toast.info(lang === 'ar' ? 'المهندس المعماري يبني خارطة طريقك...' : 'Architect AI is building your roadmap...');
         const bestKey = cerebrasKey || sambanovaKey || groqKey || geminiKey || mistralKey || openRouterKey;
-        const bestProvider = cerebrasKey ? 'cerebras' : sambanovaKey ? 'sambanova' : groqKey ? 'groq' :
+        const bestProvider: ProviderType = cerebrasKey ? 'cerebras' : sambanovaKey ? 'sambanova' : groqKey ? 'groq' :
           geminiKey ? 'gemini' : mistralKey ? 'mistral' : 'openrouter';
-        const aiConfig = { provider: bestProvider as any, key: bestKey, modelAlias: 'smart' as const };
+        const aiConfig: ProviderConfig = { provider: bestProvider, key: bestKey, modelAlias: 'smart' };
         const freshRepos = await db.repos.toArray();
         const filtered = await filterSemanticallyRelevantRepos(freshRepos, projectIdea, aiConfig);
         markdownOutput = await buildProjectRoadmap(projectIdea, filtered, aiConfig);
