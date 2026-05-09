@@ -12,10 +12,9 @@ Analyzes each repo for:
 Uses heuristic scoring + AI analysis for comprehensive assessment.
 """
 
-import asyncio
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Tuple
 
 from ..providers.manager import AIProviderManager as ProviderManager
 
@@ -149,11 +148,9 @@ class SecurityAuditAgent:
         findings = []
         risk_factors = []
 
-        full_name = repo.get("full_name", "")
         language = repo.get("language") or ""
         topics = [t.lower() for t in (repo.get("topics") or [])]
         stars = repo.get("stars", 0) or repo.get("stargazers_count", 0)
-        forks = repo.get("forks", 0) or repo.get("forks_count", 0)
         open_issues = repo.get("open_issues", 0) or repo.get("open_issues_count", 0)
         license_name = repo.get("license") or None
         if isinstance(license_name, dict):
@@ -161,71 +158,20 @@ class SecurityAuditAgent:
         archived = repo.get("archived", False)
         description = (repo.get("description") or "").lower()
 
-        # ── Maintenance / Abandonment ──
-        if archived:
-            score -= 3.0
-            findings.append("⚠️ Repository is archived — no longer maintained")
-            risk_factors.append("archived")
-
-        # ── Popularity heuristic (very low stars = less vetted) ──
-        if stars < 10:
-            score -= 1.5
-            findings.append("⚠️ Very low star count — less community vetting")
-            risk_factors.append("low_stars")
-        elif stars < 100:
-            score -= 0.5
-            findings.append("ℹ️ Low star count — limited community review")
-
-        # ── Supply chain risk ──
-        if language in SUPPLY_CHAIN_RISK_LANGS:
-            score -= 0.5
-            findings.append(f"ℹ️ {language} ecosystem has supply-chain attack history")
-            risk_factors.append("supply_chain_lang")
-
-        # ── Security-sensitive topics ──
-        sensitive_matches = HIGH_SENSITIVITY_TOPICS.intersection(set(topics))
-        if sensitive_matches:
-            score -= 0.5
-            findings.append(
-                f"ℹ️ Security-sensitive topics: {', '.join(sorted(sensitive_matches))}"
-            )
-            risk_factors.append("security_sensitive")
-
-        # ── License risk ──
-        license_risk = LICENSE_RISK.get(license_name, "unknown")
-        if license_risk == "high":
-            score -= 2.0
-            findings.append(f"⚠️ High-risk license: {license_name}")
-            risk_factors.append("restrictive_license")
-        elif license_risk == "medium":
-            score -= 0.5
-            findings.append(f"ℹ️ Copyleft license: {license_name} — check compatibility")
-        elif license_risk == "unknown":
-            score -= 1.0
-            findings.append("⚠️ No license specified — usage rights unclear")
-            risk_factors.append("no_license")
-
-        # ── High open issues ratio ──
-        if stars > 0 and open_issues > 0:
-            issue_ratio = open_issues / max(stars, 1)
-            if issue_ratio > 0.1:
-                score -= 1.0
-                findings.append(
-                    f"⚠️ High open issues ratio ({open_issues} issues / {stars} stars)"
-                )
-                risk_factors.append("high_issue_ratio")
-
-        # ── Suspicious description patterns ──
-        suspicious_patterns = [
-            r"hack", r"exploit", r"bypass", r"crack", r"cheat",
-            r"malware", r"trojan", r"backdoor",
+        checks = [
+            self._check_maintenance(archived),
+            self._check_popularity(stars),
+            self._check_supply_chain(language),
+            self._check_sensitive_topics(topics),
+            self._check_license_risk(license_name),
+            self._check_open_issues_ratio(stars, open_issues),
+            self._check_suspicious_description(description)
         ]
-        for pattern in suspicious_patterns:
-            if re.search(pattern, description):
-                score -= 2.0
-                findings.append(f"🚨 Suspicious keyword in description: '{pattern}'")
-                risk_factors.append("suspicious_description")
-                break
+
+        for penalty, new_findings, new_risk_factors in checks:
+            score -= penalty
+            findings.extend(new_findings)
+            risk_factors.extend(new_risk_factors)
 
         # Clamp score
         score = max(0.0, min(10.0, round(score, 1)))
@@ -249,6 +195,86 @@ class SecurityAuditAgent:
             "archived": archived,
             "recommendation": self._recommendation(risk_level, risk_factors),
         }
+
+    def _check_maintenance(
+        self, archived: bool
+    ) -> Tuple[float, List[str], List[str]]:
+        if archived:
+            return (3.0, ["⚠️ Repository is archived — no longer maintained"],
+                    ["archived"])
+        return 0.0, [], []
+
+    def _check_popularity(
+        self, stars: int
+    ) -> Tuple[float, List[str], List[str]]:
+        if stars < 10:
+            return (1.5, ["⚠️ Very low star count — less community vetting"],
+                    ["low_stars"])
+        elif stars < 100:
+            return 0.5, ["ℹ️ Low star count — limited community review"], []
+        return 0.0, [], []
+
+    def _check_supply_chain(
+        self, language: str
+    ) -> Tuple[float, List[str], List[str]]:
+        if language in SUPPLY_CHAIN_RISK_LANGS:
+            return (0.5, [f"ℹ️ {language} ecosystem has supply-chain attack history"],
+                    ["supply_chain_lang"])
+        return 0.0, [], []
+
+    def _check_sensitive_topics(
+        self, topics: list[str]
+    ) -> Tuple[float, List[str], List[str]]:
+        sensitive_matches = HIGH_SENSITIVITY_TOPICS.intersection(set(topics))
+        if sensitive_matches:
+            topics_str = ', '.join(sorted(sensitive_matches))
+            return (0.5,
+                    [f"ℹ️ Security-sensitive topics: {topics_str}"],
+                    ["security_sensitive"])
+        return 0.0, [], []
+
+    def _check_license_risk(
+        self, license_name: str | None
+    ) -> Tuple[float, List[str], List[str]]:
+        license_risk = LICENSE_RISK.get(license_name, "unknown")
+        if license_risk == "high":
+            return (2.0, [f"⚠️ High-risk license: {license_name}"],
+                    ["restrictive_license"])
+        elif license_risk == "medium":
+            return (0.5,
+                    [f"ℹ️ Copyleft license: {license_name} — check "
+                     "compatibility"], [])
+        elif license_risk == "unknown":
+            return (1.0, ["⚠️ No license specified — usage rights unclear"],
+                    ["no_license"])
+        return 0.0, [], []
+
+    def _check_open_issues_ratio(
+        self, stars: int, open_issues: int
+    ) -> Tuple[float, List[str], List[str]]:
+        if stars > 0 and open_issues > 0:
+            issue_ratio = open_issues / max(stars, 1)
+            if issue_ratio > 0.1:
+                return (1.0,
+                        [f"⚠️ High open issues ratio ({open_issues} "
+                         f"issues / {stars} stars)"],
+                        ["high_issue_ratio"])
+        return 0.0, [], []
+
+    def _check_suspicious_description(
+        self, description: str
+    ) -> Tuple[float, List[str], List[str]]:
+        suspicious_patterns = [
+            r"hack", r"exploit", r"bypass", r"crack", r"cheat",
+            r"malware", r"trojan", r"backdoor",
+        ]
+        for pattern in suspicious_patterns:
+            if re.search(pattern, description):
+                return (2.0,
+                        [f"🚨 Suspicious keyword in description: "
+                         f"'{pattern}'"],
+                        ["suspicious_description"])
+        return 0.0, [], []
 
     def _recommendation(self, risk_level: str, risk_factors: List[str]) -> str:
         if risk_level == "high":
