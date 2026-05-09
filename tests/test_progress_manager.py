@@ -243,3 +243,19 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+def test_resume_session_with_bad_json_result(pm):
+    pm.create_session("badjson-001", "user", total_repos=5)
+    pm.start_task("badjson-001", "fetch_stars")
+    pm.complete_task("badjson-001", "fetch_stars", result={"temp": "data"})
+
+    # Manually overwrite the result with invalid JSON to test the fallback
+    with pm._conn() as conn:
+        conn.execute(
+            "UPDATE tasks SET result=? WHERE session_id=? AND task_name=?",
+            ("{bad_json:", "badjson-001", "fetch_stars"),
+        )
+
+    state = pm.resume_session("badjson-001")
+    assert state is not None
+    assert state["completed_tasks"]["fetch_stars"] == "{bad_json:"
