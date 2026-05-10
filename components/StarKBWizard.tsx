@@ -18,6 +18,7 @@ import { generateMarkdownKB } from '@/lib/export';
 import { filterSemanticallyRelevantRepos, buildProjectRoadmap } from '@/lib/orchestrator';
 import { GDriveManager } from '@/lib/gdrive';
 import { toast } from 'sonner';
+import { ProviderType } from '@/lib/ai';
 
 export default function StarKBWizard() {
   const [step, setStep] = useState(0);
@@ -91,6 +92,7 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
@@ -203,9 +205,9 @@ export default function StarKBWizard() {
       } else {
         toast.info(lang === 'ar' ? 'المهندس المعماري يبني خارطة طريقك...' : 'Architect AI is building your roadmap...');
         const bestKey = cerebrasKey || sambanovaKey || groqKey || geminiKey || mistralKey || openRouterKey;
-        const bestProvider = cerebrasKey ? 'cerebras' : sambanovaKey ? 'sambanova' : groqKey ? 'groq' :
+        const bestProvider: ProviderType = cerebrasKey ? 'cerebras' : sambanovaKey ? 'sambanova' : groqKey ? 'groq' :
           geminiKey ? 'gemini' : mistralKey ? 'mistral' : 'openrouter';
-        const aiConfig = { provider: bestProvider as any, key: bestKey, modelAlias: 'smart' as const };
+        const aiConfig = { provider: bestProvider, key: bestKey, modelAlias: 'smart' as const };
         const freshRepos = await db.repos.toArray();
         const filtered = await filterSemanticallyRelevantRepos(freshRepos, projectIdea, aiConfig);
         markdownOutput = await buildProjectRoadmap(projectIdea, filtered, aiConfig);
