@@ -136,79 +136,7 @@ class ReadabilityAgent(BaseAgent):
         grade_dist = {"A": 0, "B": 0, "C": 0, "D": 0, "F": 0}
 
         for repo in repos:
-            score = 0
-            signals = []
-
-            # Has description (basic)
-            if repo.get("description"):
-                score += 15
-                signals.append("has_description")
-
-            # Has topics (shows organization)
-            if len(repo.get("topics", [])) >= 3:
-                score += 10
-                signals.append("well_tagged")
-
-            # Has license (professional)
-            if repo.get("license"):
-                score += 10
-                signals.append("has_license")
-
-            # Active maintenance (updated recently)
-            updated = repo.get("updated_at", "")
-            if updated:
-                try:
-                    from datetime import datetime, timezone
-                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days = (datetime.now(timezone.utc) - dt).days
-                    if days < 90:
-                        score += 20
-                        signals.append("recently_updated")
-                    elif days < 365:
-                        score += 10
-                        signals.append("updated_this_year")
-                except Exception:
-                    pass
-
-            # Popular (stars = community validation)
-            stars = repo.get("stars", 0)
-            if stars > 10000:
-                score += 20
-                signals.append("highly_starred")
-            elif stars > 1000:
-                score += 15
-                signals.append("well_starred")
-            elif stars > 100:
-                score += 5
-                signals.append("has_stars")
-
-            # Documentation topics
-            topics = set(repo.get("topics", []))
-            if topics & self.GOOD_DOC_SIGNALS:
-                score += 10
-                signals.append("doc_focused")
-
-            # Not archived
-            if not repo.get("is_archived"):
-                score += 5
-                signals.append("active")
-
-            # Has open issues (community engagement)
-            if 0 < repo.get("open_issues", 0) < 100:
-                score += 5
-                signals.append("community_engaged")
-
-            # Determine grade
-            if score >= 80:
-                grade = "A"
-            elif score >= 65:
-                grade = "B"
-            elif score >= 50:
-                grade = "C"
-            elif score >= 35:
-                grade = "D"
-            else:
-                grade = "F"
+            score, grade, signals = self._score_single_repo(repo)
 
             grade_dist[grade] += 1
             scores.append({
@@ -228,6 +156,84 @@ class ReadabilityAgent(BaseAgent):
             "top_10": [s["full_name"] for s in scores[:10]],
             "bottom_10": [s["full_name"] for s in scores[-10:]],
         }
+
+    def _score_single_repo(self, repo: dict) -> tuple[int, str, list[str]]:
+        """Evaluate a single repository and return its score, grade, and signals."""
+        score = 0
+        signals = []
+
+        # Has description (basic)
+        if repo.get("description"):
+            score += 15
+            signals.append("has_description")
+
+        # Has topics (shows organization)
+        if len(repo.get("topics", [])) >= 3:
+            score += 10
+            signals.append("well_tagged")
+
+        # Has license (professional)
+        if repo.get("license"):
+            score += 10
+            signals.append("has_license")
+
+        # Active maintenance (updated recently)
+        updated = repo.get("updated_at", "")
+        if updated:
+            try:
+                from datetime import datetime, timezone
+                dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+                days = (datetime.now(timezone.utc) - dt).days
+                if days < 90:
+                    score += 20
+                    signals.append("recently_updated")
+                elif days < 365:
+                    score += 10
+                    signals.append("updated_this_year")
+            except Exception:
+                pass
+
+        # Popular (stars = community validation)
+        stars = repo.get("stars", 0)
+        if stars > 10000:
+            score += 20
+            signals.append("highly_starred")
+        elif stars > 1000:
+            score += 15
+            signals.append("well_starred")
+        elif stars > 100:
+            score += 5
+            signals.append("has_stars")
+
+        # Documentation topics
+        topics = set(repo.get("topics", []))
+        if topics & self.GOOD_DOC_SIGNALS:
+            score += 10
+            signals.append("doc_focused")
+
+        # Not archived
+        if not repo.get("is_archived"):
+            score += 5
+            signals.append("active")
+
+        # Has open issues (community engagement)
+        if 0 < repo.get("open_issues", 0) < 100:
+            score += 5
+            signals.append("community_engaged")
+
+        # Determine grade
+        if score >= 80:
+            grade = "A"
+        elif score >= 65:
+            grade = "B"
+        elif score >= 50:
+            grade = "C"
+        elif score >= 35:
+            grade = "D"
+        else:
+            grade = "F"
+
+        return score, grade, signals
 
     async def _ai_evaluate(self, repos: list[dict]) -> dict:
         """AI evaluation of documentation quality."""
