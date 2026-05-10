@@ -243,3 +243,31 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+def test_resume_session_with_bad_json(pm):
+    # Create a session
+    session_id = pm.create_session("resume-bad-json", "user", total_repos=5)
+
+    # Add a normal task with valid JSON
+    pm.start_task(session_id, "normal_task")
+    pm.complete_task(session_id, "normal_task", result={"status": "ok", "value": 42})
+
+    # Manually insert a task with malformed JSON
+    # This simulates a situation where JSON parsing fails, e.g., if a previous raw string
+    # was inadvertently written directly to the database or corrupted.
+    with pm._conn() as conn:
+        conn.execute(
+            """INSERT INTO tasks
+               (session_id, task_name, status, result)
+               VALUES (?, ?, ?, ?)""",
+            (session_id, "bad_json_task", "completed", "This is clearly not JSON {")
+        )
+
+    # Resume the session
+    state = pm.resume_session(session_id)
+
+    # Check that normal_task was parsed as dictionary
+    assert state["completed_tasks"]["normal_task"] == {"status": "ok", "value": 42}
+
+    # Check that bad_json_task was loaded as a raw string without failing
+    assert state["completed_tasks"]["bad_json_task"] == "This is clearly not JSON {"
