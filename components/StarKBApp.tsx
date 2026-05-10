@@ -133,7 +133,16 @@ export default function StarKBApp() {
   );
 }
 
-function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: any) {
+
+interface SidebarBtnProps {
+  icon: React.ElementType;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  isAr: boolean;
+}
+
+function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: SidebarBtnProps) {
   return (
     <button 
       onClick={onClick}
