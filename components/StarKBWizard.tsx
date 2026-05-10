@@ -75,7 +75,7 @@ export default function StarKBWizard() {
       const raw = localStorage.getItem('aiKeys');
       const current = raw ? JSON.parse(raw) : {};
       localStorage.setItem('aiKeys', JSON.stringify({ ...current, ...updates }));
-    } catch (_) {}
+    } catch { }
   };
 
   const toggleLang = () => {
@@ -116,7 +116,7 @@ export default function StarKBWizard() {
         if (k.novita)       setNovitaKey(k.novita);
         if (k.lepton)       setLeptonKey(k.lepton);
         if (k.chutes)       setChutesKey(k.chutes);
-      } catch (_) {}
+      } catch { }
     }
     // Detect incomplete session
     try {
@@ -127,7 +127,7 @@ export default function StarKBWizard() {
           setResumeSession({ stage: p.stage, savedAt: p.savedAt });
         }
       }
-    } catch (_) {}
+    } catch { }
   }, []);
 
   // ── Step 0: Google Auth (optional) ───────────────────────────────────────
@@ -142,8 +142,8 @@ export default function StarKBWizard() {
       } else {
         toast.error(lang === 'ar' ? 'تم رفض إذن Drive.' : 'Drive permission was denied.');
       }
-    } catch (error: any) {
-      toast.error(error.message || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
+    } catch (error: unknown) {
+      toast.error((error instanceof Error ? error.message : String(error)) || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
     } finally {
       setSyncing(false);
     }
@@ -167,7 +167,7 @@ export default function StarKBWizard() {
         if (data.url) window.open(data.url, 'github_oauth', 'width=600,height=700');
         else toast.error(data.error || 'Failed to get GitHub auth URL.');
       })
-      .catch(e => toast.error('Network error: ' + e.message));
+      .catch(e => toast.error('Network error: ' + (e instanceof Error ? e.message : String(e))));
   };
 
   // ── Execution ─────────────────────────────────────────────────────────────
@@ -188,8 +188,8 @@ export default function StarKBWizard() {
       try {
         const { processDeepContextBatch } = await import('@/lib/github');
         await processDeepContextBatch(githubToken, (done, tot) => { setProgress(done); setTotal(tot); });
-      } catch (e: any) {
-        if (e.message === 'RATE_LIMIT_EXCEEDED') {
+      } catch (e: unknown) {
+        if (e instanceof Error && e.message === 'RATE_LIMIT_EXCEEDED') {
           toast.warning(lang === 'ar' ? 'تم الوصول لحد GitHub API. نكمل بما لدينا...' : 'GitHub rate limit hit. Continuing with available data...');
         } else throw e;
       }
@@ -220,8 +220,8 @@ export default function StarKBWizard() {
         toast.success(lang === 'ar' ? `تم الحفظ: ${filename}` : `Saved as ${filename} in Drive!`);
       }
       saveStep(5);
-    } catch (e: any) {
-      toast.error((lang === 'ar' ? 'خطأ: ' : 'Error: ') + e.message);
+    } catch (e: unknown) {
+      toast.error((lang === 'ar' ? 'خطأ: ' : 'Error: ') + (e instanceof Error ? e.message : String(e)));
       saveStep(3);
     } finally {
       setSyncing(false);
