@@ -10,6 +10,7 @@ Evaluates:
 
 Saves progress after each batch. Fully resumable.
 """
+
 from __future__ import annotations
 import json
 import logging
@@ -62,12 +63,22 @@ class ReadabilityAgent(BaseAgent):
     """
 
     name = "readability"
-    description = "Scores repos on documentation quality, README completeness, and project health"
+    description = (
+        "Scores repos on documentation quality, README completeness, and project health"
+    )
 
     # Keywords that indicate good documentation
     GOOD_DOC_SIGNALS = {
-        "documentation", "docs", "wiki", "tutorial", "guide", "example",
-        "demo", "playground", "cookbook", "handbook",
+        "documentation",
+        "docs",
+        "wiki",
+        "tutorial",
+        "guide",
+        "example",
+        "demo",
+        "playground",
+        "cookbook",
+        "handbook",
     }
 
     async def run(self, task_or_repos, *args):
@@ -82,6 +93,7 @@ class ReadabilityAgent(BaseAgent):
         top_repos = sorted(repos, key=lambda r: r.get("stars", 0), reverse=True)[:15]
         ai_evaluation = await self._ai_evaluate(top_repos)
         from datetime import datetime, timezone
+
         return {
             "heuristic_scores": heuristic_scores,
             "ai_evaluation": ai_evaluation,
@@ -99,7 +111,13 @@ class ReadabilityAgent(BaseAgent):
         if self.pm.is_task_completed(session_id, task_id):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping readability audit (already done)")
-            return AgentResult(task_id=task.task_id, agent_name=self.name, success=True, data=cached, duration_ms=0)
+            return AgentResult(
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=cached,
+                duration_ms=0,
+            )
 
         self.pm.start_task(session_id, task_id)
 
@@ -108,7 +126,9 @@ class ReadabilityAgent(BaseAgent):
             heuristic_scores = self._heuristic_score(repos)
 
             # Phase 2: AI evaluation on top/bottom repos
-            top_repos = sorted(repos, key=lambda r: r.get("stars", 0), reverse=True)[:15]
+            top_repos = sorted(repos, key=lambda r: r.get("stars", 0), reverse=True)[
+                :15
+            ]
             ai_evaluation = await self._ai_evaluate(top_repos)
 
             result = {
@@ -121,14 +141,108 @@ class ReadabilityAgent(BaseAgent):
             # ✅ Checkpoint saved BEFORE moving to next task
             self.pm.complete_task(session_id, task_id, result=result)
 
-            return AgentResult(task_id=task.task_id, agent_name=self.name, success=True, data=result,
-                               duration_ms=(time.monotonic() - t0) * 1000)
+            return AgentResult(
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=result,
+                duration_ms=(time.monotonic() - t0) * 1000,
+            )
 
         except Exception as e:
             self.pm.fail_task(session_id, task_id, str(e))
             logger.error(f"ReadabilityAgent failed: {e}")
-            return AgentResult(task_id=task.task_id, agent_name=self.name, success=False, error=str(e),
-                               duration_ms=(time.monotonic() - t0) * 1000)
+            return AgentResult(
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=False,
+                error=str(e),
+                duration_ms=(time.monotonic() - t0) * 1000,
+            )
+
+    def _score_single_repo(self, repo: dict) -> tuple[dict, str]:
+        """Score a single repository's documentation quality."""
+        score = 0
+        signals = []
+
+        # Has description (basic)
+        if repo.get("description"):
+            score += 15
+            signals.append("has_description")
+
+        # Has topics (shows organization)
+        if len(repo.get("topics", [])) >= 3:
+            score += 10
+            signals.append("well_tagged")
+
+        # Has license (professional)
+        if repo.get("license"):
+            score += 10
+            signals.append("has_license")
+
+        # Active maintenance (updated recently)
+        updated = repo.get("updated_at", "")
+        if updated:
+            try:
+                from datetime import datetime, timezone
+
+                dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+                days = (datetime.now(timezone.utc) - dt).days
+                if days < 90:
+                    score += 20
+                    signals.append("recently_updated")
+                elif days < 365:
+                    score += 10
+                    signals.append("updated_this_year")
+            except Exception:
+                pass
+
+        # Popular (stars = community validation)
+        stars = repo.get("stars", 0)
+        if stars > 10000:
+            score += 20
+            signals.append("highly_starred")
+        elif stars > 1000:
+            score += 15
+            signals.append("well_starred")
+        elif stars > 100:
+            score += 5
+            signals.append("has_stars")
+
+        # Documentation topics
+        topics = set(repo.get("topics", []))
+        if topics & self.GOOD_DOC_SIGNALS:
+            score += 10
+            signals.append("doc_focused")
+
+        # Not archived
+        if not repo.get("is_archived"):
+            score += 5
+            signals.append("active")
+
+        # Has open issues (community engagement)
+        if 0 < repo.get("open_issues", 0) < 100:
+            score += 5
+            signals.append("community_engaged")
+
+        # Determine grade
+        if score >= 80:
+            grade = "A"
+        elif score >= 65:
+            grade = "B"
+        elif score >= 50:
+            grade = "C"
+        elif score >= 35:
+            grade = "D"
+        else:
+            grade = "F"
+
+        return {
+            "full_name": repo["full_name"],
+            "score": score,
+            "grade": grade,
+            "signals": signals,
+        }, grade
 
     def _heuristic_score(self, repos: list[dict]) -> dict:
         """Fast heuristic scoring based on available metadata."""
@@ -136,87 +250,9 @@ class ReadabilityAgent(BaseAgent):
         grade_dist = {"A": 0, "B": 0, "C": 0, "D": 0, "F": 0}
 
         for repo in repos:
-            score = 0
-            signals = []
-
-            # Has description (basic)
-            if repo.get("description"):
-                score += 15
-                signals.append("has_description")
-
-            # Has topics (shows organization)
-            if len(repo.get("topics", [])) >= 3:
-                score += 10
-                signals.append("well_tagged")
-
-            # Has license (professional)
-            if repo.get("license"):
-                score += 10
-                signals.append("has_license")
-
-            # Active maintenance (updated recently)
-            updated = repo.get("updated_at", "")
-            if updated:
-                try:
-                    from datetime import datetime, timezone
-                    dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days = (datetime.now(timezone.utc) - dt).days
-                    if days < 90:
-                        score += 20
-                        signals.append("recently_updated")
-                    elif days < 365:
-                        score += 10
-                        signals.append("updated_this_year")
-                except Exception:
-                    pass
-
-            # Popular (stars = community validation)
-            stars = repo.get("stars", 0)
-            if stars > 10000:
-                score += 20
-                signals.append("highly_starred")
-            elif stars > 1000:
-                score += 15
-                signals.append("well_starred")
-            elif stars > 100:
-                score += 5
-                signals.append("has_stars")
-
-            # Documentation topics
-            topics = set(repo.get("topics", []))
-            if topics & self.GOOD_DOC_SIGNALS:
-                score += 10
-                signals.append("doc_focused")
-
-            # Not archived
-            if not repo.get("is_archived"):
-                score += 5
-                signals.append("active")
-
-            # Has open issues (community engagement)
-            if 0 < repo.get("open_issues", 0) < 100:
-                score += 5
-                signals.append("community_engaged")
-
-            # Determine grade
-            if score >= 80:
-                grade = "A"
-            elif score >= 65:
-                grade = "B"
-            elif score >= 50:
-                grade = "C"
-            elif score >= 35:
-                grade = "D"
-            else:
-                grade = "F"
-
+            repo_score, grade = self._score_single_repo(repo)
             grade_dist[grade] += 1
-            scores.append({
-                "full_name": repo["full_name"],
-                "score": score,
-                "grade": grade,
-                "signals": signals,
-            })
+            scores.append(repo_score)
 
         scores.sort(key=lambda x: x["score"], reverse=True)
         avg_score = sum(s["score"] for s in scores) / max(len(scores), 1)
@@ -231,23 +267,28 @@ class ReadabilityAgent(BaseAgent):
 
     async def _ai_evaluate(self, repos: list[dict]) -> dict:
         """AI evaluation of documentation quality."""
-        repo_data = json.dumps([
-            {
-                "full_name": r["full_name"],
-                "description": r.get("description", ""),
-                "topics": r.get("topics", []),
-                "stars": r.get("stars", 0),
-                "open_issues": r.get("open_issues", 0),
-                "license": r.get("license"),
-                "language": r.get("language"),
-                "updated_at": r.get("updated_at", ""),
-            }
-            for r in repos[:12]
-        ], indent=2)
+        repo_data = json.dumps(
+            [
+                {
+                    "full_name": r["full_name"],
+                    "description": r.get("description", ""),
+                    "topics": r.get("topics", []),
+                    "stars": r.get("stars", 0),
+                    "open_issues": r.get("open_issues", 0),
+                    "license": r.get("license"),
+                    "language": r.get("language"),
+                    "updated_at": r.get("updated_at", ""),
+                }
+                for r in repos[:12]
+            ],
+            indent=2,
+        )
 
         messages = [
             AIMessage(role="system", content=READABILITY_SYSTEM_PROMPT),
-            AIMessage(role="user", content=READABILITY_PROMPT.format(repo_data=repo_data)),
+            AIMessage(
+                role="user", content=READABILITY_PROMPT.format(repo_data=repo_data)
+            ),
         ]
 
         response = await self.ai.complete(messages, max_tokens=1500, temperature=0.3)
