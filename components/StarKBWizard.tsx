@@ -91,40 +91,44 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
-    if (savedLang) setLang(savedLang as 'en' | 'ar');
-    if (savedGh)   setGithubToken(savedGh);
-    if (savedStep) {
-      const s = parseInt(savedStep, 10);
-      if (s >= 1 && s <= 3) setStep(s);
-    }
-    if (savedKeys) {
-      try {
-        const k = JSON.parse(savedKeys);
-        if (k.gemini)       setGeminiKey(k.gemini);
-        if (k.groq)         setGroqKey(k.groq);
-        if (k.openRouter)   setOpenRouterKey(k.openRouter);
-        if (k.huggingFace)  setHuggingFaceKey(k.huggingFace);
-        if (k.ollamaUrl)    setOllamaUrl(k.ollamaUrl);
-        if (k.cerebras)     setCerebrasKey(k.cerebras);
-        if (k.sambanova)    setSambanovaKey(k.sambanova);
-        if (k.mistral)      setMistralKey(k.mistral);
-        if (k.cohere)       setCohereKey(k.cohere);
-        if (k.fireworks)    setFireworksKey(k.fireworks);
-        if (k.together)     setTogetherKey(k.together);
-        if (k.githubModels) setGithubModelsKey(k.githubModels);
-        if (k.deepinfra)    setDeepinfraKey(k.deepinfra);
-        if (k.novita)       setNovitaKey(k.novita);
-        if (k.lepton)       setLeptonKey(k.lepton);
-        if (k.chutes)       setChutesKey(k.chutes);
-      } catch (_) {}
-    }
+    setTimeout(() => {
+      if (savedLang) setLang(savedLang as 'en' | 'ar');
+      if (savedGh)   setGithubToken(savedGh);
+      if (savedStep) {
+        const s = parseInt(savedStep, 10);
+        if (s >= 1 && s <= 3) setStep(s);
+      }
+    }, 0);
+    setTimeout(() => {
+      if (savedKeys) {
+        try {
+          const k = JSON.parse(savedKeys);
+          if (k.gemini)       setGeminiKey(k.gemini);
+          if (k.groq)         setGroqKey(k.groq);
+          if (k.openRouter)   setOpenRouterKey(k.openRouter);
+          if (k.huggingFace)  setHuggingFaceKey(k.huggingFace);
+          if (k.ollamaUrl)    setOllamaUrl(k.ollamaUrl);
+          if (k.cerebras)     setCerebrasKey(k.cerebras);
+          if (k.sambanova)    setSambanovaKey(k.sambanova);
+          if (k.mistral)      setMistralKey(k.mistral);
+          if (k.cohere)       setCohereKey(k.cohere);
+          if (k.fireworks)    setFireworksKey(k.fireworks);
+          if (k.together)     setTogetherKey(k.together);
+          if (k.githubModels) setGithubModelsKey(k.githubModels);
+          if (k.deepinfra)    setDeepinfraKey(k.deepinfra);
+          if (k.novita)       setNovitaKey(k.novita);
+          if (k.lepton)       setLeptonKey(k.lepton);
+          if (k.chutes)       setChutesKey(k.chutes);
+        } catch (_) {}
+      }
+    }, 0);
     // Detect incomplete session
     try {
       const prog = localStorage.getItem('orchestrator_progress');
       if (prog) {
         const p = JSON.parse(prog);
         if (p.stage && p.stage !== 'done' && p.stage !== 'idle' && p.savedAt) {
-          setResumeSession({ stage: p.stage, savedAt: p.savedAt });
+          setTimeout(() => setResumeSession({ stage: p.stage, savedAt: p.savedAt }), 0);
         }
       }
     } catch (_) {}
