@@ -1,0 +1,6 @@
+🧹 [Remove unused asyncio import in tests/test_progress_manager.py]
+
+🎯 What: Removed the unused `asyncio` import in `tests/test_progress_manager.py`.
+💡 Why: Removing unused imports keeps the file clean, improves code readability, and helps maintainability.
+✅ Verification: Ran `python3 -m pytest tests/` which passed with all 59 tests successful.
+✨ Result: Cleaner code with no unused imports.
