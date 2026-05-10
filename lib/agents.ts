@@ -564,17 +564,7 @@ export async function runMultiAgentAnalysis(
           // Only save new results, not ones we loaded from checkpoint
           await saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs);
         }
-        // 2. Merge into repo record immediately (live progress)
-        const current = await db.repos.get(repo.id);
-        if (current) {
-          await db.repos.put({
-            ...current,
-            analysisResult: {
-              ...(current.analysisResult || {}),
-              ...r.data,
-            } as RepoAnalysis,
-          });
-        }
+
       }
     } else {
       failCount++;
@@ -583,6 +573,18 @@ export async function runMultiAgentAnalysis(
   }
 
   const analysis = mergeAgentResults(agentResults);
+
+  // Merge all agent results into repo record at once
+  const currentRepo = await db.repos.get(repo.id);
+  if (currentRepo && Object.keys(analysis).length > 0) {
+    await db.repos.put({
+      ...currentRepo,
+      analysisResult: {
+        ...(currentRepo.analysisResult || {}),
+        ...analysis,
+      } as RepoAnalysis,
+    });
+  }
 
   // Clear checkpoints once analysis is fully merged (no longer needed)
   if (successCount >= 4) {
