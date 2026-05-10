@@ -554,6 +554,9 @@ export async function runMultiAgentAnalysis(
   let successCount = 0;
   let failCount = 0;
 
+  const checkpointPromises: Promise<void>[] = [];
+  const mergedNewData: Partial<RepoAnalysis> = {};
+
   for (const r of agentResults) {
     if (r.success) {
       successCount++;
@@ -562,23 +565,31 @@ export async function runMultiAgentAnalysis(
         // 1. Save to dedicated agentCheckpoints table (for resume-on-crash)
         if (r.providerId !== 'checkpoint') {
           // Only save new results, not ones we loaded from checkpoint
-          await saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs);
+          checkpointPromises.push(saveAgentCheckpoint(repo.id, r.agent, r.data, r.providerId, r.durationMs));
         }
-        // 2. Merge into repo record immediately (live progress)
-        const current = await db.repos.get(repo.id);
-        if (current) {
-          await db.repos.put({
-            ...current,
-            analysisResult: {
-              ...(current.analysisResult || {}),
-              ...r.data,
-            } as RepoAnalysis,
-          });
-        }
+        // Collect new data to merge into repo record later
+        Object.assign(mergedNewData, r.data);
       }
     } else {
       failCount++;
       log('error', r.agent, `✗ ${r.agent} failed: ${r.error}`);
+    }
+  }
+
+  // Await all parallel checkpoints
+  await Promise.all(checkpointPromises);
+
+  // 2. Merge all new data into repo record in a single database operation
+  if (Object.keys(mergedNewData).length > 0) {
+    const current = await db.repos.get(repo.id);
+    if (current) {
+      await db.repos.put({
+        ...current,
+        analysisResult: {
+          ...(current.analysisResult || {}),
+          ...mergedNewData,
+        } as RepoAnalysis,
+      });
     }
   }
 
