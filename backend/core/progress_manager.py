@@ -259,7 +259,10 @@ class ProgressManager:
             ).fetchone()
         if not row or not row["result"]:
             return None
-        return json.loads(row["result"])
+        try:
+            return json.loads(row["result"])
+        except Exception:
+            return row["result"]
 
     def is_task_completed(self, session_id: str, task_name: str) -> bool:
         """Check if a task was already completed (for resume logic)."""

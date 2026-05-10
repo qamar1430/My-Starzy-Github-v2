@@ -243,3 +243,24 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+def test_get_task_result_invalid_json(pm):
+    # Test that get_task_result handles invalid json text in the database without crashing
+    pm.create_session("invalid-json-test", "user", total_repos=5)
+    pm.start_task("invalid-json-test", "summarize")
+
+    # Directly write invalid JSON into the database
+    with pm._conn() as conn:
+        conn.execute(
+            "UPDATE tasks SET status='completed', result='{invalid_json' WHERE session_id=? AND task_name=?",
+            ("invalid-json-test", "summarize")
+        )
+
+    # get_task_result should not crash, and should return the raw unparsed string
+    result = pm.get_task_result("invalid-json-test", "summarize")
+    assert result == "{invalid_json"
+
+    # get_all_tasks should also not crash
+    tasks = pm.get_all_tasks("invalid-json-test")
+    assert len(tasks) == 1
+    assert tasks[0]["result"] == "{invalid_json"
