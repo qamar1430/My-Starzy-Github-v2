@@ -152,6 +152,7 @@ export default function StarKBWizard() {
   // ── Step 1: GitHub Auth ───────────────────────────────────────────────────
   const handleGithubConnect = () => {
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'GITHUB_AUTH_SUCCESS') {
         setGithubToken(event.data.token);
         localStorage.setItem('githubToken', event.data.token);
