@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, ElementType } from 'react';
 import { Settings, Database, Play, Download, Github, FileUp, AlertTriangle, Eye, EyeOff, Plus, Trash2, Activity, Globe } from 'lucide-react';
 import { db, RepoRecord, SystemLog } from '@/lib/db';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -133,7 +133,16 @@ export default function StarKBApp() {
   );
 }
 
-function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: any) {
+
+interface SidebarBtnProps {
+  icon: ElementType;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  isAr: boolean;
+}
+
+function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: SidebarBtnProps) {
   return (
     <button 
       onClick={onClick}
