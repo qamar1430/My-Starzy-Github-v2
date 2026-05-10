@@ -15,20 +15,17 @@ var Dashboard = (function() {
     var loading = state.loading;
     var error = state.error;
 
-    var localToken = useState(githubToken)[0];
-    var setLocalToken = useState(githubToken)[1];
-    var localUsername = useState(githubUsername)[0];
-    var setLocalUsername = useState(githubUsername)[1];
-    var showToken = useState(false)[0];
-    var setShowToken = useState(false)[1];
-
-    // Fix: use separate useState calls
     var tokenState = useState(githubToken);
-    localToken = tokenState[0]; setLocalToken = tokenState[1];
+    var localToken = tokenState[0];
+    var setLocalToken = tokenState[1];
+
     var usernameState = useState(githubUsername);
-    localUsername = usernameState[0]; setLocalUsername = usernameState[1];
+    var localUsername = usernameState[0];
+    var setLocalUsername = usernameState[1];
+
     var showTokenState = useState(false);
-    showToken = showTokenState[0]; setShowToken = showTokenState[1];
+    var showToken = showTokenState[0];
+    var setShowToken = showTokenState[1];
 
     var availableProviders = providers.filter(function(p) { return p.available; }).length;
 
