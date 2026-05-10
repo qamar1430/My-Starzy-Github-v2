@@ -82,7 +82,7 @@ export default function StarKBApp() {
                <p className="text-[10px] text-text-secondary uppercase tracking-widest">{t('AI Architect', 'مهندس الذكاء', lang)}</p>
              </div>
           </div>
-          <button onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
+          <button onClick={toggleLang} aria-label={t('Switch Language', 'تغيير اللغة', lang)} className="text-text-secondary hover:text-text-primary focus-visible:ring-2 transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
             <Globe size={14} />
           </button>
         </div>
@@ -147,6 +147,7 @@ function SidebarBtn({ icon: Icon, label, active, onClick, isAr }: any) {
 function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang }: any) {
   const [gt, setGt] = useState(githubToken);
   const [localProv, setLocalProv] = useState<AIProvider[]>(providers);
+  const isAr = lang === 'ar';
   const [addDrop, setAddDrop] = useState(false);
   const [validationError, setValidationError] = useState('');
 
@@ -236,7 +237,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button onClick={() => removeProvider(p.id)} aria-label="Remove Provider" className={`absolute top-3 right-3 ${isAr ? 'left-3 right-auto' : ''} text-error/50 hover:text-error focus-visible:ring-2 transition`}>
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -299,7 +300,8 @@ function PasswordInput({ value, onChange, placeholder }: any) {
       <button 
         type="button" 
         onClick={() => setShow(!show)} 
-        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        aria-label="Toggle password visibility"
+        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white focus-visible:ring-2 transition"
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
