@@ -1,0 +1,7 @@
+Title: 🧹 [code health] Remove unused AgentTask import in pipeline.py
+
+Description:
+🎯 **What:** Removed the unused `AgentTask` import from `backend/pipeline.py`.
+💡 **Why:** To improve code maintainability and readability by reducing namespace pollution. `AgentTask` was imported but never utilized within the `pipeline.py` file.
+✅ **Verification:** Verified by running the local test suite using `python3 -m pytest tests/` which completed with `59 passed`. Ensured no other unused references to `AgentTask` existed in `backend/pipeline.py` using `grep`. The changes were validated and the repository tree kept clean.
+✨ **Result:** A cleaner `backend/pipeline.py` namespace with improved code health and readability without any loss of functionality.

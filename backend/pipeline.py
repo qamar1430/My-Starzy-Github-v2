@@ -28,7 +28,7 @@ import time
 import uuid
 from typing import AsyncGenerator, Optional, Callable
 
-from .core.orchestrator import Orchestrator, AgentTask
+from .core.orchestrator import Orchestrator
 from .core.progress_manager import ProgressManager
 from .providers.manager import AIProviderManager
 from .agents.github_stars_agent import GitHubStarsAgent
