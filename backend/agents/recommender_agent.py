@@ -10,11 +10,11 @@ Analyzes the user's starred repos to:
 
 Saves progress after each recommendation batch.
 """
+
 from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any
 
 from ..core.orchestrator import BaseAgent, AgentTask, AgentResult
 from ..providers.manager import AIMessage
@@ -97,8 +97,11 @@ class RecommenderAgent(BaseAgent):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping recommendations (already done)")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=cached, duration_ms=0,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=cached,
+                duration_ms=0,
             )
 
         self.pm.start_task(session_id, task_id)
@@ -110,25 +113,33 @@ class RecommenderAgent(BaseAgent):
             self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=result,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=result,
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
         except Exception as e:
             self.pm.fail_task(session_id, task_id, str(e))
             logger.error(f"Recommender failed: {e}")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=False, error=str(e),
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=False,
+                error=str(e),
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
 
-    async def _generate_recommendations(self, repos: list[dict], categories: dict) -> dict:
+    async def _generate_recommendations(
+        self, repos: list[dict], categories: dict
+    ) -> dict:
         """Generate personalized recommendations."""
         from collections import Counter
 
         # Build user profile from stats
-        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
+        languages = Counter(
+            r.get("language", "Unknown") for r in repos if r.get("language")
+        )
         topics = Counter(t for r in repos for t in r.get("topics", []))
         top_langs = [lang for lang, _ in languages.most_common(5)]
         top_topics = [topic for topic, _ in topics.most_common(10)]
