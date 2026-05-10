@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
           <script>
              if (window.opener) {
                 // Post the token securely to the opener window
-                window.opener.postMessage({ type: 'GITHUB_AUTH_SUCCESS', token: '${accessToken}' }, '*');
+                window.opener.postMessage({ type: 'GITHUB_AUTH_SUCCESS', token: '${accessToken}' }, window.location.origin);
                 window.close();
              } else {
                 document.body.innerHTML = 'Authentication successful! You can close this window and return to the app.';
