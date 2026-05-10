@@ -21,6 +21,7 @@ Key improvements in v2:
 - Batch summarization: groups repos for efficient AI prompts
 - Checkpoint granularity: every task saved before moving to next
 """
+
 from __future__ import annotations
 import asyncio
 import logging
@@ -53,31 +54,35 @@ class StarzyPipeline:
             print(event)
     """
 
-    def __init__(self, ai: AIProviderManager, pm: ProgressManager, github_token: str = ""):
+    def __init__(
+        self, ai: AIProviderManager, pm: ProgressManager, github_token: str = ""
+    ):
         self.ai = ai
         self.pm = pm
         self.github_token = github_token
 
         # Initialize all 8 agents
-        self.github_agent       = GitHubStarsAgent(ai, pm, github_token=github_token)
-        self.summarizer         = SummarizerAgent(ai, pm)
-        self.categorizer        = CategorizerAgent(ai, pm)
-        self.trend_analyst      = TrendAnalystAgent(ai, pm)
-        self.recommender        = RecommenderAgent(ai, pm)
-        self.security_auditor   = SecurityAuditAgent(ai)          # uses new ProviderManager API
+        self.github_agent = GitHubStarsAgent(ai, pm, github_token=github_token)
+        self.summarizer = SummarizerAgent(ai, pm)
+        self.categorizer = CategorizerAgent(ai, pm)
+        self.trend_analyst = TrendAnalystAgent(ai, pm)
+        self.recommender = RecommenderAgent(ai, pm)
+        self.security_auditor = SecurityAuditAgent(ai)  # uses new ProviderManager API
         self.readability_scorer = ReadabilityAgent(ai, pm)
-        self.readme_generator   = ReadmeGeneratorAgent(ai, pm)
+        self.readme_generator = ReadmeGeneratorAgent(ai, pm)
 
-        self.orchestrator = Orchestrator([
-            self.github_agent,
-            self.summarizer,
-            self.categorizer,
-            self.trend_analyst,
-            self.recommender,
-            self.security_auditor,
-            self.readability_scorer,
-            self.readme_generator,
-        ])
+        self.orchestrator = Orchestrator(
+            [
+                self.github_agent,
+                self.summarizer,
+                self.categorizer,
+                self.trend_analyst,
+                self.recommender,
+                self.security_auditor,
+                self.readability_scorer,
+                self.readme_generator,
+            ]
+        )
 
     # ─── Factory Methods ──────────────────────────────────────────────────────
 
@@ -85,6 +90,7 @@ class StarzyPipeline:
     def from_env(cls) -> "StarzyPipeline":
         """Create pipeline from environment variables."""
         import os
+
         ai = AIProviderManager.from_env()
         pm = ProgressManager()
         return cls(ai=ai, pm=pm, github_token=os.getenv("GITHUB_TOKEN", ""))
@@ -93,6 +99,7 @@ class StarzyPipeline:
     def create(cls, config: dict) -> "StarzyPipeline":
         """Create pipeline from config dict."""
         import os
+
         ai = AIProviderManager.create(config)
         pm = ProgressManager(config.get("checkpoint_dir", "data/checkpoints"))
         return cls(
@@ -134,7 +141,9 @@ class StarzyPipeline:
             self.pm.complete_task(session_id, task_name, result=result)
             logger.info(f"✅ Stage '{task_name}' completed and checkpointed")
             if emit:
-                await emit({"type": "agent_complete", "task": task_name, "label": stage_label})
+                await emit(
+                    {"type": "agent_complete", "task": task_name, "label": stage_label}
+                )
             return result
         except Exception as exc:
             self.pm.fail_task(session_id, task_name, str(exc))
@@ -172,19 +181,27 @@ class StarzyPipeline:
         if session_id and self.pm.get_session(session_id):
             # Resume existing session — load all completed task results
             resumed_data = self.pm.resume_session(session_id)
-            yield self._event("info", f"▶️ Resuming session for @{username}...", {
-                "session_id": session_id,
-                "completed_tasks": len(resumed_data["completed_tasks"]),
-                "pending_tasks": len(resumed_data["pending_tasks"]),
-                "stats": resumed_data.get("stats", {}),
-            })
+            yield self._event(
+                "info",
+                f"▶️ Resuming session for @{username}...",
+                {
+                    "session_id": session_id,
+                    "completed_tasks": len(resumed_data["completed_tasks"]),
+                    "pending_tasks": len(resumed_data["pending_tasks"]),
+                    "stats": resumed_data.get("stats", {}),
+                },
+            )
         else:
             # New session
             session_id = session_id or str(uuid.uuid4())
             self.pm.create_session(session_id, username)
-            yield self._event("info", f"🚀 Starting analysis for @{username}...", {
-                "session_id": session_id,
-            })
+            yield self._event(
+                "info",
+                f"🚀 Starting analysis for @{username}...",
+                {
+                    "session_id": session_id,
+                },
+            )
 
         t_pipeline_start = time.monotonic()
 
@@ -195,43 +212,72 @@ class StarzyPipeline:
                 repos = resumed_data["completed_tasks"].get("fetch_stars")
 
             if not repos:
-                yield self._event("stage", "⭐ Fetching starred repositories...", {
-                    "stage": 1, "agent": "github_stars",
-                })
+                yield self._event(
+                    "stage",
+                    "⭐ Fetching starred repositories...",
+                    {
+                        "stage": 1,
+                        "agent": "github_stars",
+                    },
+                )
                 self.pm.start_task(session_id, "fetch_stars")
                 repos = await self.github_agent.fetch_stars(username)
                 # ✅ Checkpoint saved BEFORE moving to next stage
                 self.pm.complete_task(session_id, "fetch_stars", result=repos)
                 self.pm.update_session_status(
-                    session_id, "running",
+                    session_id,
+                    "running",
                     metadata={"total_repos": len(repos), "username": username},
                 )
             else:
-                yield self._event("info", f"⏭️ Skipping fetch (resumed — {len(repos)} repos cached)", {
-                    "stage": 1, "skipped": True,
-                })
+                yield self._event(
+                    "info",
+                    f"⏭️ Skipping fetch (resumed — {len(repos)} repos cached)",
+                    {
+                        "stage": 1,
+                        "skipped": True,
+                    },
+                )
 
             total = len(repos)
-            yield self._event("stage_done", f"⭐ Fetched {total} starred repos", {
-                "stage": 1, "total_repos": total,
-            })
+            yield self._event(
+                "stage_done",
+                f"⭐ Fetched {total} starred repos",
+                {
+                    "stage": 1,
+                    "total_repos": total,
+                },
+            )
 
             # ── Stage 2: Summarize (parallel) ────────────────────────────────
-            yield self._event("stage", f"📝 Summarizing {total} repos...", {
-                "stage": 2, "agent": "summarizer", "total": total,
-            })
+            yield self._event(
+                "stage",
+                f"📝 Summarizing {total} repos...",
+                {
+                    "stage": 2,
+                    "agent": "summarizer",
+                    "total": total,
+                },
+            )
 
             concurrency = min(self.ai.available_count() * 2, 10)
             summaries = await self._parallel_summarize(
                 repos, session_id, concurrency, username, resumed_data
             )
 
-            yield self._event("stage_done", f"📝 Summarized {len(summaries)} repos", {
-                "stage": 2, "summaries_count": len(summaries),
-            })
+            yield self._event(
+                "stage_done",
+                f"📝 Summarized {len(summaries)} repos",
+                {
+                    "stage": 2,
+                    "summaries_count": len(summaries),
+                },
+            )
 
             # ── Stages 3–7: Parallel analysis ────────────────────────────────
-            yield self._event("stage", "🔀 Running parallel analysis...", {"stage": "3-7"})
+            yield self._event(
+                "stage", "🔀 Running parallel analysis...", {"stage": "3-7"}
+            )
 
             async def run_stage(task_name: str, coro):
                 """
@@ -253,28 +299,49 @@ class StarzyPipeline:
                     logger.warning(f"Stage {task_name} failed: {e}")
                     return {}
 
-            categories, trends, recommendations, security, readability = await asyncio.gather(
-                run_stage("categorize",     self.categorizer.run(repos, summaries)),
-                run_stage("analyze_trends", self.trend_analyst.run(repos, summaries)),
-                run_stage("recommend",      self.recommender.run(repos, summaries)),
-                run_stage("security_audit", self.security_auditor.run(repos)),
-                run_stage("readability",    self.readability_scorer.run(repos)),
+            categories, trends, recommendations, security, readability = (
+                await asyncio.gather(
+                    run_stage("categorize", self.categorizer.run(repos, summaries)),
+                    run_stage(
+                        "analyze_trends", self.trend_analyst.run(repos, summaries)
+                    ),
+                    run_stage("recommend", self.recommender.run(repos, summaries)),
+                    run_stage("security_audit", self.security_auditor.run(repos)),
+                    run_stage("readability", self.readability_scorer.run(repos)),
+                )
             )
 
-            yield self._event("stage_done", "✅ Parallel analysis complete", {
-                "stage": "3-7",
-                "categories": len(categories) if isinstance(categories, dict) else 0,
-                "security_score": security.get("overall_score") if isinstance(security, dict) else None,
-            })
+            yield self._event(
+                "stage_done",
+                "✅ Parallel analysis complete",
+                {
+                    "stage": "3-7",
+                    "categories": (
+                        len(categories) if isinstance(categories, dict) else 0
+                    ),
+                    "security_score": (
+                        security.get("overall_score")
+                        if isinstance(security, dict)
+                        else None
+                    ),
+                },
+            )
 
             # ── Stage 8: Generate README ──────────────────────────────────────
-            yield self._event("stage", "📄 Generating curated README...", {
-                "stage": 8, "agent": "readme_generator",
-            })
+            yield self._event(
+                "stage",
+                "📄 Generating curated README...",
+                {
+                    "stage": 8,
+                    "agent": "readme_generator",
+                },
+            )
 
             readme = await run_stage(
                 "generate_readme",
-                self.readme_generator.run(repos, summaries, categories, recommendations, username),
+                self.readme_generator.run(
+                    repos, summaries, categories, recommendations, username
+                ),
             )
 
             yield self._event("stage_done", "✅ README generated", {"stage": 8})
@@ -285,29 +352,38 @@ class StarzyPipeline:
 
             stats = self.pm.get_progress_summary(session_id)
 
-            yield self._event("complete", f"🎉 Analysis complete for @{username}!", {
-                "session_id": session_id,
-                "total_repos": total,
-                "duration_ms": round(total_ms),
-                "stats": stats,
-                "results": {
-                    "repos": repos,
-                    "summaries": summaries,
-                    "categories": categories,
-                    "trends": trends,
-                    "recommendations": recommendations,
-                    "security": security,
-                    "readability": readability,
-                    "readme": readme,
+            yield self._event(
+                "complete",
+                f"🎉 Analysis complete for @{username}!",
+                {
+                    "session_id": session_id,
+                    "total_repos": total,
+                    "duration_ms": round(total_ms),
+                    "stats": stats,
+                    "results": {
+                        "repos": repos,
+                        "summaries": summaries,
+                        "categories": categories,
+                        "trends": trends,
+                        "recommendations": recommendations,
+                        "security": security,
+                        "readability": readability,
+                        "readme": readme,
+                    },
                 },
-            })
+            )
 
         except Exception as e:
             logger.error(f"Pipeline failed for @{username}: {e}", exc_info=True)
             self.pm.update_session_status(session_id, "failed")
-            yield self._event("error", f"❌ Pipeline failed: {e}", {
-                "session_id": session_id, "error": str(e),
-            })
+            yield self._event(
+                "error",
+                f"❌ Pipeline failed: {e}",
+                {
+                    "session_id": session_id,
+                    "error": str(e),
+                },
+            )
             raise
 
     # ─── Parallel Summarization ───────────────────────────────────────────────
@@ -331,12 +407,13 @@ class StarzyPipeline:
         if resumed_data:
             for task_name, result in resumed_data["completed_tasks"].items():
                 if task_name.startswith("summarize_"):
-                    repo_key = task_name[len("summarize_"):]
+                    repo_key = task_name[len("summarize_") :]
                     summaries[repo_key] = result
 
         # Find repos still needing summarization
         pending_repos = [
-            r for r in repos
+            r
+            for r in repos
             if not self.pm.is_task_completed(
                 session_id, f"summarize_{r.get('id', r['full_name'])}"
             )
@@ -352,9 +429,8 @@ class StarzyPipeline:
         )
 
         semaphore = asyncio.Semaphore(concurrency)
-        lock = asyncio.Lock()
 
-        async def summarize_one(repo: dict) -> None:
+        async def summarize_one(repo: dict) -> tuple[str, Optional[dict]]:
             repo_key = str(repo.get("id", repo["full_name"]))
             task_name = f"summarize_{repo_key}"
             async with semaphore:
@@ -363,13 +439,16 @@ class StarzyPipeline:
                     result = await self.summarizer.summarize_repo(repo)
                     # ✅ Checkpoint saved immediately after each repo
                     self.pm.complete_task(session_id, task_name, result=result)
-                    async with lock:
-                        summaries[repo_key] = result
+                    return repo_key, result
                 except Exception as e:
                     self.pm.fail_task(session_id, task_name, str(e))
                     logger.warning(f"Failed to summarize {repo['full_name']}: {e}")
+                    return repo_key, None
 
-        await asyncio.gather(*[summarize_one(r) for r in pending_repos])
+        results = await asyncio.gather(*[summarize_one(r) for r in pending_repos])
+        for repo_key, result in results:
+            if result is not None:
+                summaries[repo_key] = result
         return summaries
 
     # ─── Helpers ─────────────────────────────────────────────────────────────
