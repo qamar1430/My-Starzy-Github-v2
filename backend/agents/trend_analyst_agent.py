@@ -8,6 +8,7 @@ Identifies:
 - Topic evolution over time
 - Emerging vs declining technologies
 """
+
 from __future__ import annotations
 import json
 import logging
@@ -88,8 +89,11 @@ class TrendAnalystAgent(BaseAgent):
             cached = self.pm.get_task_result(session_id, task_id)
             logger.debug("⏭ Skipping trend analysis (already done)")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=cached, duration_ms=0,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=cached,
+                duration_ms=0,
             )
 
         self.pm.start_task(session_id, task_id)
@@ -107,28 +111,55 @@ class TrendAnalystAgent(BaseAgent):
             self.pm.complete_task(session_id, task_id, result=result)
 
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=True, data=result,
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=True,
+                data=result,
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
         except Exception as e:
             self.pm.fail_task(session_id, task_id, str(e))
             logger.error(f"TrendAnalyst failed: {e}")
             return AgentResult(
-                task_id=task.task_id, agent_name=self.name,
-                success=False, error=str(e),
+                task_id=task.task_id,
+                agent_name=self.name,
+                success=False,
+                error=str(e),
                 duration_ms=(time.monotonic() - t0) * 1000,
             )
 
     def _compute_trends(self, repos: list[dict]) -> dict:
         """Compute statistical trends from repo data."""
-        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
-        topics = Counter(t for r in repos for t in r.get("topics", []))
-
-        # Star ranges
         star_ranges = {"0-100": 0, "100-1K": 0, "1K-10K": 0, "10K-100K": 0, "100K+": 0}
+        years: dict[str, int] = defaultdict(int)
+        recent = []
+        archived_count = 0
+
+        langs = []
+        topics_list = []
+
+        langs_append = langs.append
+        topics_extend = topics_list.extend
+
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc)
+
         for r in repos:
-            s = r.get("stars", 0)
+            get = r.get
+
+            # Languages
+            lang = get("language")
+            if lang:
+                langs_append(lang)
+
+            # Topics
+            tps = get("topics")
+            if tps:
+                topics_extend(tps)
+
+            # Stars
+            s = get("stars", 0)
             if s < 100:
                 star_ranges["0-100"] += 1
             elif s < 1000:
@@ -140,37 +171,33 @@ class TrendAnalystAgent(BaseAgent):
             else:
                 star_ranges["100K+"] += 1
 
-        # Creation year distribution
-        years: dict[str, int] = defaultdict(int)
-        for r in repos:
-            created = r.get("created_at", "")
+            # Creation Year
+            created = get("created_at")
             if created:
-                year = created[:4]
-                years[year] += 1
+                years[created[:4]] += 1
 
-        # Recently updated (last 6 months)
-        from datetime import datetime, timezone
-        now = datetime.now(timezone.utc)
-        recent = []
-        for r in repos:
-            updated = r.get("updated_at", "")
+            # Recent
+            updated = get("updated_at")
             if updated:
                 try:
                     dt = datetime.fromisoformat(updated.replace("Z", "+00:00"))
-                    days_ago = (now - dt).days
-                    if days_ago < 180:
-                        recent.append(r["full_name"])
+                    if (now - dt).days < 180:
+                        recent.append(get("full_name"))
                 except Exception:
                     pass
 
+            # Archived
+            if get("is_archived"):
+                archived_count += 1
+
         return {
-            "languages": dict(languages.most_common(15)),
-            "topics": dict(topics.most_common(20)),
+            "languages": dict(Counter(langs).most_common(15)),
+            "topics": dict(Counter(topics_list).most_common(20)),
             "star_ranges": star_ranges,
             "creation_years": dict(sorted(years.items())),
             "recently_updated_count": len(recent),
             "recently_updated": recent[:20],
-            "archived_count": sum(1 for r in repos if r.get("is_archived")),
+            "archived_count": archived_count,
             "total": len(repos),
         }
 
