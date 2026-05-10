@@ -1,0 +1,3 @@
+## 2024-05-10 - useLiveQuery and Memory Bloat
+**Learning:** `useLiveQuery` fetches data eagerly and holds it in memory. If the dataset contains massive objects (e.g., thousands of repositories with huge README text fields), it can bloat memory to over 100MB immediately, even if the data isn't needed right away. Additionally, loop-invariant operations like `search.toLowerCase()` executed inside `.filter()` loops are a common performance anti-pattern.
+**Action:** When data is only needed upon user action (e.g., a "Download" click), fetch the data asynchronously inside the click handler instead of subscribing globally via `useLiveQuery`. Always extract format transformations like `.toLowerCase()` outside of iteration blocks.
