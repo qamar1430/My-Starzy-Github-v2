@@ -524,11 +524,9 @@ class AIProviderManager:
 
                 except httpx.HTTPStatusError as e:
                     if e.response.status_code == 429:
-                        wait = 2 ** attempt
-                        logger.warning(f"⚠️  {provider.name} rate limited, waiting {wait}s (attempt {attempt+1}/3)")
-                        await asyncio.sleep(wait)
+                        logger.warning(f"⚠️  {provider.name} rate limited, moving to next provider")
                         last_error = e
-                        continue
+                        break
                     elif e.response.status_code in (401, 403):
                         logger.error(f"❌ {provider.name} auth error: {e.response.status_code}")
                         self._stats[provider.name].available = False
