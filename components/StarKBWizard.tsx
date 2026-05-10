@@ -142,8 +142,8 @@ export default function StarKBWizard() {
       } else {
         toast.error(lang === 'ar' ? 'تم رفض إذن Drive.' : 'Drive permission was denied.');
       }
-    } catch (error: any) {
-      toast.error(error.message || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
+    } catch (error) {
+      toast.error((error instanceof Error ? error.message : undefined) || (lang === 'ar' ? 'فشل تسجيل الدخول.' : 'Failed to log in.'));
     } finally {
       setSyncing(false);
     }
@@ -188,8 +188,8 @@ export default function StarKBWizard() {
       try {
         const { processDeepContextBatch } = await import('@/lib/github');
         await processDeepContextBatch(githubToken, (done, tot) => { setProgress(done); setTotal(tot); });
-      } catch (e: any) {
-        if (e.message === 'RATE_LIMIT_EXCEEDED') {
+      } catch (e) {
+        if (e instanceof Error && e.message === 'RATE_LIMIT_EXCEEDED') {
           toast.warning(lang === 'ar' ? 'تم الوصول لحد GitHub API. نكمل بما لدينا...' : 'GitHub rate limit hit. Continuing with available data...');
         } else throw e;
       }
@@ -220,8 +220,8 @@ export default function StarKBWizard() {
         toast.success(lang === 'ar' ? `تم الحفظ: ${filename}` : `Saved as ${filename} in Drive!`);
       }
       saveStep(5);
-    } catch (e: any) {
-      toast.error((lang === 'ar' ? 'خطأ: ' : 'Error: ') + e.message);
+    } catch (e) {
+      toast.error((lang === 'ar' ? 'خطأ: ' : 'Error: ') + (e instanceof Error ? e.message : String(e)));
       saveStep(3);
     } finally {
       setSyncing(false);
