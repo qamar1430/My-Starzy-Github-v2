@@ -1,0 +1,3 @@
+## 2026-05-10 - Icon-Only Button Accessibility Pattern
+**Learning:** Found a recurring pattern where icon-only buttons across the Next.js application lacked `aria-label` tags, causing poor screen reader accessibility. Some buttons used generic HTML `title` attributes without proper ARIA semantic structure. Additionally, keyboard focus indicators were often missing.
+**Action:** Standardized on `aria-label` for all icon-only buttons and adopted Tailwind's `focus-visible:ring-2` class to ensure explicit keyboard navigation states are visually apparent without compromising mouse-click aesthetics. Fixed the syntax of dynamic template strings inside classNames.
