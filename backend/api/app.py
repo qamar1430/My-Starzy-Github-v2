@@ -14,6 +14,7 @@ Endpoints:
   POST /api/config               — Update AI provider config
   GET  /api/health               — Health check
 """
+
 from __future__ import annotations
 import asyncio
 import json
@@ -33,7 +34,9 @@ from ..pipeline import StarzyPipeline
 from ..core.progress_manager import ProgressManager
 from ..providers.manager import AIProviderManager
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s"
+)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
@@ -42,9 +45,22 @@ app = FastAPI(
     version="2.0.0",
 )
 
+# Configure allowed origins securely
+allowed_origins_env = os.environ.get("ALLOWED_ORIGINS")
+if allowed_origins_env:
+    allowed_origins = [origin.strip() for origin in allowed_origins_env.split(",")]
+else:
+    # Sensible defaults for local development
+    allowed_origins = [
+        "http://localhost:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:5173",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -67,6 +83,7 @@ def get_pipeline() -> StarzyPipeline:
 # ─────────────────────────────────────────────────────────────────────────────
 # Request/Response Models
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 class AnalyzeRequest(BaseModel):
     username: str
@@ -107,6 +124,7 @@ _active_sessions: dict[str, asyncio.Queue] = {}
 # ─────────────────────────────────────────────────────────────────────────────
 # Endpoints
 # ─────────────────────────────────────────────────────────────────────────────
+
 
 @app.get("/api/health")
 async def health():
@@ -153,9 +171,14 @@ async def analyze(req: AnalyzeRequest, background_tasks: BackgroundTasks):
 
         except Exception as e:
             if session_id and session_id in _active_sessions:
-                await _active_sessions[session_id].put({
-                    "type": "error", "message": str(e), "data": {}, "timestamp": time.time()
-                })
+                await _active_sessions[session_id].put(
+                    {
+                        "type": "error",
+                        "message": str(e),
+                        "data": {},
+                        "timestamp": time.time(),
+                    }
+                )
         finally:
             if session_id and session_id in _active_sessions:
                 await _active_sessions[session_id].put(None)  # Sentinel
@@ -164,6 +187,7 @@ async def analyze(req: AnalyzeRequest, background_tasks: BackgroundTasks):
 
     # Return immediately with a placeholder session_id
     import uuid
+
     placeholder_id = req.session_id or str(uuid.uuid4())
     _active_sessions[placeholder_id] = queue
 
@@ -173,6 +197,7 @@ async def analyze(req: AnalyzeRequest, background_tasks: BackgroundTasks):
 @app.get("/api/sessions/{session_id}/stream")
 async def stream_session(session_id: str):
     """SSE stream for real-time progress updates."""
+
     async def event_generator() -> AsyncGenerator[str, None]:
         queue = _active_sessions.get(session_id)
         if not queue:
@@ -281,16 +306,16 @@ async def update_config(req: ConfigRequest):
     config: dict = {"ai_providers": {}}
 
     key_map = {
-        "cerebras_api_key":    ("cerebras",    "CEREBRAS_API_KEY"),
-        "groq_api_key":        ("groq",         "GROQ_API_KEY"),
-        "sambanova_api_key":   ("sambanova",    "SAMBANOVA_API_KEY"),
-        "openrouter_api_key":  ("openrouter",   "OPENROUTER_API_KEY"),
-        "together_api_key":    ("together",     "TOGETHER_API_KEY"),
-        "mistral_api_key":     ("mistral",      "MISTRAL_API_KEY"),
-        "gemini_api_key":      ("gemini",       "GEMINI_API_KEY"),
-        "fireworks_api_key":   ("fireworks",    "FIREWORKS_API_KEY"),
-        "cohere_api_key":      ("cohere",       "COHERE_API_KEY"),
-        "huggingface_api_key": ("huggingface",  "HUGGINGFACE_API_KEY"),
+        "cerebras_api_key": ("cerebras", "CEREBRAS_API_KEY"),
+        "groq_api_key": ("groq", "GROQ_API_KEY"),
+        "sambanova_api_key": ("sambanova", "SAMBANOVA_API_KEY"),
+        "openrouter_api_key": ("openrouter", "OPENROUTER_API_KEY"),
+        "together_api_key": ("together", "TOGETHER_API_KEY"),
+        "mistral_api_key": ("mistral", "MISTRAL_API_KEY"),
+        "gemini_api_key": ("gemini", "GEMINI_API_KEY"),
+        "fireworks_api_key": ("fireworks", "FIREWORKS_API_KEY"),
+        "cohere_api_key": ("cohere", "COHERE_API_KEY"),
+        "huggingface_api_key": ("huggingface", "HUGGINGFACE_API_KEY"),
     }
 
     for field_name, (provider_name, env_var) in key_map.items():
