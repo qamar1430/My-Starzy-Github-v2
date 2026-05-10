@@ -243,3 +243,20 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+def test_get_all_tasks_bad_json(pm):
+    pm.create_session("bad-json-001", "user", total_repos=5)
+    pm.start_task("bad-json-001", "fetch_stars")
+    pm.complete_task("bad-json-001", "fetch_stars", result={"repos": [1, 2, 3]})
+
+    # Manually insert invalid JSON into the database
+    with pm._conn() as conn:
+        conn.execute(
+            "UPDATE tasks SET result=? WHERE session_id=? AND task_name=?",
+            ("{ invalid json ", "bad-json-001", "fetch_stars"),
+        )
+
+    # Should not crash and return the unparsed string
+    tasks = pm.get_all_tasks("bad-json-001")
+    assert len(tasks) == 1
+    assert tasks[0]["result"] == "{ invalid json "
