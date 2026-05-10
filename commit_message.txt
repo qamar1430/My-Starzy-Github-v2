@@ -1,0 +1,5 @@
+🧪 [testing improvement] Add tests for RecommenderAgent
+
+🎯 What: Added unit tests for the previously untested `run()` method in `RecommenderAgent`.
+📊 Coverage: Covered the dual interface of the method (handling both `AgentTask` objects and direct `repos` lists), including state checks and error handling branches.
+✨ Result: Improved test reliability by ensuring proper execution paths when orchestrating recommendation tasks. Also added basic Python exclusions to .gitignore.
