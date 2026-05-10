@@ -2,6 +2,7 @@
 Tests for ProgressManager — checkpoint save/load/resume logic.
 Uses the actual ProgressManager API: create_session, start_task, complete_task, resume_session.
 """
+
 import pytest
 import asyncio
 import json
@@ -13,8 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from backend.core.progress_manager import ProgressManager
 
-
 # ─── Fixtures ─────────────────────────────────────────────────────────────────
+
 
 @pytest.fixture
 def tmp_dir(tmp_path):
@@ -27,6 +28,7 @@ def pm(tmp_dir):
 
 
 # ─── Session Creation ─────────────────────────────────────────────────────────
+
 
 def test_create_session(pm):
     sid = pm.create_session("sess-001", "testuser", total_repos=10)
@@ -52,6 +54,7 @@ def test_get_nonexistent_session(pm):
 
 
 # ─── Task Lifecycle ───────────────────────────────────────────────────────────
+
 
 def test_start_and_complete_task(pm):
     pm.create_session("task-001", "user", total_repos=5)
@@ -103,6 +106,7 @@ def test_get_completed_results(pm):
 
 # ─── Resume Logic ─────────────────────────────────────────────────────────────
 
+
 def test_resume_session_returns_completed_stages(pm):
     pm.create_session("resume-001", "user", total_repos=5)
     pm.start_task("resume-001", "fetch_stars")
@@ -137,6 +141,7 @@ def test_find_resumable_session(pm):
 
 # ─── Pending Tasks ────────────────────────────────────────────────────────────
 
+
 def test_get_pending_tasks(pm):
     pm.create_session("pending-001", "user", total_repos=5)
     pm.start_task("pending-001", "fetch_stars")
@@ -160,6 +165,7 @@ def test_get_all_tasks(pm):
 
 # ─── Progress Summary ─────────────────────────────────────────────────────────
 
+
 def test_get_progress_summary(pm):
     pm.create_session("summary-001", "user", total_repos=10)
     pm.start_task("summary-001", "fetch_stars")
@@ -171,6 +177,7 @@ def test_get_progress_summary(pm):
 
 
 # ─── Fail Task ────────────────────────────────────────────────────────────────
+
 
 def test_fail_task(pm):
     pm.create_session("fail-001", "user", total_repos=5)
@@ -191,6 +198,7 @@ def test_should_retry_after_fail(pm):
 
 
 # ─── Export / Import ─────────────────────────────────────────────────────────
+
 
 def test_export_checkpoint(pm, tmp_dir):
     pm.create_session("export-001", "user", total_repos=5)
@@ -228,6 +236,7 @@ def test_import_checkpoint(pm, tmp_dir):
 
 # ─── List Sessions ────────────────────────────────────────────────────────────
 
+
 def test_list_sessions(pm):
     pm.create_session("list-001", "user1", total_repos=5)
     pm.create_session("list-002", "user2", total_repos=3)
@@ -243,3 +252,26 @@ def test_delete_session(pm):
 
     session = pm.get_session("del-001")
     assert session is None
+
+
+def test_resume_session_with_bad_json(pm):
+    pm.create_session("bad-json-001", "user", total_repos=5)
+
+    # Manually insert a completed task with bad JSON string directly into DB
+    with pm._conn() as conn:
+        conn.execute(
+            "INSERT INTO tasks (session_id, task_name, status, result, started_at, completed_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                "bad-json-001",
+                "bad_task",
+                "completed",
+                "{this is not valid json}",
+                1000,
+                2000,
+            ),
+        )
+
+    state = pm.resume_session("bad-json-001")
+
+    assert "bad_task" in state["completed_tasks"]
+    assert state["completed_tasks"]["bad_task"] == "{this is not valid json}"
