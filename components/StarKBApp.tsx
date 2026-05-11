@@ -563,7 +563,8 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       const lowerSearch = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(lowerSearch) || r.description?.toLowerCase().includes(lowerSearch));
     }
     return result;
   }, [search]);
@@ -611,30 +612,40 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
-    if(!repos) return;
-    const md = generateMarkdownKB(repos);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    try {
+      setIsExporting(true);
+      const repos = await db.repos.toArray();
+      const md = generateMarkdownKB(repos);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
-    const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
-    const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportJSON = async () => {
+    try {
+      setIsExporting(true);
+      const repos = await db.repos.toArray();
+      const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
+      const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -647,11 +658,11 @@ function ExportTab({ lang }: { lang: string }) {
         </p>
 
         <div className="flex gap-4 w-full">
-          <button onClick={handleExport} className="flex-1 bg-accent text-white px-4 py-3.5 rounded-md text-[13px] font-bold hover:opacity-90 transition shadow-lg shadow-accent/20">
-             {t('Download Extracted Markdown', 'تحميل القاعدة بالكامل (MD)', lang)}
+          <button disabled={isExporting} onClick={handleExport} className="flex-1 bg-accent text-white px-4 py-3.5 rounded-md text-[13px] font-bold hover:opacity-90 transition shadow-lg shadow-accent/20 disabled:opacity-50">
+             {isExporting ? t('Exporting...', 'جاري التحميل...', lang) : t('Download Extracted Markdown', 'تحميل القاعدة بالكامل (MD)', lang)}
           </button>
           
-          <button onClick={handleExportJSON} className="flex-1 bg-bg border border-border hover:border-accent/40 text-text-primary px-4 py-3.5 rounded-md text-[13px] font-bold transition">
+          <button disabled={isExporting} onClick={handleExportJSON} className="flex-1 bg-bg border border-border hover:border-accent/40 text-text-primary px-4 py-3.5 rounded-md text-[13px] font-bold transition disabled:opacity-50">
              {t('Download Raw Payload', 'تحميل البيانات الخام (JSON)', lang)}
           </button>
         </div>
