@@ -1,0 +1,3 @@
+## 2024-05-11 - Dexie useLiveQuery Memory Bloat with Large Strings
+**Learning:** Eagerly subscribing to Dexie datasets via `useLiveQuery` (e.g. `useLiveQuery(() => db.repos.toArray(), [])`) that contain massive string payloads (like complete `README.md` file contents) triggers significant UI blockages and memory bloat on component mount. The UI component freezes trying to deserialize the entire dataset into memory all at once.
+**Action:** When working with IndexedDB and potentially large text payloads, always fetch the data asynchronously using an explicit `await` inside the action handler (e.g., inside an `onClick` export handler) rather than relying on global, eager React state subscriptions.
