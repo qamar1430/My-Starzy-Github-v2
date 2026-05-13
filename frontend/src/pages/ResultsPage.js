@@ -209,11 +209,13 @@ var ResultsPage = (function() {
   // ── Repos Tab ─────────────────────────────────────────────────────────────
 
   function renderRepos(repos, filters, searchInput, setSearchInput, dispatch) {
+    // ⚡ Bolt Optimization: Extract invariant search string parsing outside filter loop
+    // to avoid redundant O(N) evaluation overhead for large repository arrays.
+    var q = searchInput ? searchInput.toLowerCase() : '';
     var filtered = repos.filter(function(r) {
       if (filters.category && r.category !== filters.category) return false;
       if (filters.language && r.language !== filters.language) return false;
-      if (searchInput) {
-        var q = searchInput.toLowerCase();
+      if (q) {
         return (r.full_name || '').toLowerCase().includes(q) ||
                (r.description || '').toLowerCase().includes(q) ||
                (r.ai_summary || '').toLowerCase().includes(q);
