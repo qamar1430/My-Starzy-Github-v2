@@ -17,6 +17,7 @@ import time
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -81,6 +82,11 @@ class ProgressManager:
         self.checkpoint_dir = Path(checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.checkpoint_dir / "progress.db"
+        # ⚡ Bolt: Use a thread-local cache for the database connection
+        # Creating a new connection on every method call incurs significant I/O overhead.
+        # This cache reuses the connection per thread, dramatically speeding up frequent tiny operations
+        # while keeping thread safety intact.
+        self._local = threading.local()
         self._init_db()
 
     # ─── DB Init ─────────────────────────────────────────────────────────────
@@ -93,12 +99,14 @@ class ProgressManager:
 
     def _conn(self) -> sqlite3.Connection:
         """Return a WAL-mode connection with row_factory."""
-        conn = sqlite3.connect(str(self.db_path), timeout=30)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+        if not hasattr(self._local, "conn"):
+            conn = sqlite3.connect(str(self.db_path), timeout=30)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            self._local.conn = conn
+        return self._local.conn
 
     # ─── Session Management ───────────────────────────────────────────────────
 
@@ -116,9 +124,18 @@ class ProgressManager:
                 """INSERT OR REPLACE INTO sessions
                    (session_id, github_username, status, created_at, updated_at, total_repos, metadata)
                    VALUES (?, ?, 'running', ?, ?, ?, ?)""",
-                (session_id, github_username, now, now, total_repos, json.dumps(metadata or {})),
+                (
+                    session_id,
+                    github_username,
+                    now,
+                    now,
+                    total_repos,
+                    json.dumps(metadata or {}),
+                ),
             )
-        logger.info(f"Session created: {session_id} for @{github_username} ({total_repos} repos)")
+        logger.info(
+            f"Session created: {session_id} for @{github_username} ({total_repos} repos)"
+        )
         return session_id
 
     def get_session(self, session_id: str) -> Optional[Dict]:
@@ -133,7 +150,9 @@ class ProgressManager:
         d["metadata"] = json.loads(d.get("metadata") or "{}")
         return d
 
-    def update_session_status(self, session_id: str, status: str, metadata: Optional[Dict] = None):
+    def update_session_status(
+        self, session_id: str, status: str, metadata: Optional[Dict] = None
+    ):
         """Update session status (running/completed/failed/paused)."""
         now = time.time()
         with self._conn() as conn:
@@ -217,7 +236,9 @@ class ProgressManager:
             )
         logger.debug(f"✅ Task saved: {task_name} [{session_id[:8]}]")
 
-    def fail_task(self, session_id: str, task_name: str, error: str, increment_retry: bool = True):
+    def fail_task(
+        self, session_id: str, task_name: str, error: str, increment_retry: bool = True
+    ):
         """Mark a task as failed with error message. Increments retry counter."""
         now = time.time()
         with self._conn() as conn:
@@ -417,7 +438,11 @@ class ProgressManager:
         avg_duration = sum(durations) / len(durations) if durations else 0
         tasks_per_min = (done / elapsed * 60) if elapsed > 0 and done > 0 else 0
         remaining = counts["pending"] + counts["running"]
-        eta = (remaining / tasks_per_min * 60) if tasks_per_min > 0 and remaining > 0 else None
+        eta = (
+            (remaining / tasks_per_min * 60)
+            if tasks_per_min > 0 and remaining > 0
+            else None
+        )
 
         return {
             "total": total,
@@ -436,7 +461,9 @@ class ProgressManager:
 
     # ─── Export / Import ──────────────────────────────────────────────────────
 
-    def export_checkpoint(self, session_id: str, output_path: Optional[str] = None) -> str:
+    def export_checkpoint(
+        self, session_id: str, output_path: Optional[str] = None
+    ) -> str:
         """
         Export a session and all its tasks to a JSON file.
         Returns the path to the exported file.
