@@ -17,6 +17,7 @@ import time
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -81,24 +82,34 @@ class ProgressManager:
         self.checkpoint_dir = Path(checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.checkpoint_dir / "progress.db"
+        self._local = threading.local()
         self._init_db()
 
     # ─── DB Init ─────────────────────────────────────────────────────────────
 
     def _init_db(self):
         """Initialize database with WAL mode and schema."""
-        with self._conn() as conn:
-            conn.executescript(_DDL)
-        logger.info(f"ProgressManager initialized — DB: {self.db_path}")
-
-    def _conn(self) -> sqlite3.Connection:
-        """Return a WAL-mode connection with row_factory."""
+        # Need a fresh non-shared connection for initialization to be safe
         conn = sqlite3.connect(str(self.db_path), timeout=30)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
         conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+        with conn:
+            conn.executescript(_DDL)
+        conn.close()
+        logger.info(f"ProgressManager initialized — DB: {self.db_path}")
+
+    def _conn(self) -> sqlite3.Connection:
+        """Return a WAL-mode connection with row_factory."""
+        if not hasattr(self._local, "conn"):
+            conn = sqlite3.connect(str(self.db_path), timeout=30)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            self._local.conn = conn
+        return self._local.conn
 
     # ─── Session Management ───────────────────────────────────────────────────
 
