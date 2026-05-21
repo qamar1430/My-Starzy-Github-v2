@@ -209,11 +209,12 @@ var ResultsPage = (function() {
   // ── Repos Tab ─────────────────────────────────────────────────────────────
 
   function renderRepos(repos, filters, searchInput, setSearchInput, dispatch) {
+    // Optimize: Extract loop-invariant toLowerCase() outside of .filter() to prevent redundant O(N) evaluation
+    var q = searchInput ? searchInput.toLowerCase() : '';
     var filtered = repos.filter(function(r) {
       if (filters.category && r.category !== filters.category) return false;
       if (filters.language && r.language !== filters.language) return false;
-      if (searchInput) {
-        var q = searchInput.toLowerCase();
+      if (q) {
         return (r.full_name || '').toLowerCase().includes(q) ||
                (r.description || '').toLowerCase().includes(q) ||
                (r.ai_summary || '').toLowerCase().includes(q);
