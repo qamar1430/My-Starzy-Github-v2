@@ -611,30 +611,42 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
-    if(!repos) return;
-    const md = generateMarkdownKB(repos);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const repos = await db.repos.toArray();
+      if(!repos) return;
+      const md = generateMarkdownKB(repos);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
-    const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
-    const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportJSON = async () => {
+    setIsExporting(true);
+    try {
+      const repos = await db.repos.toArray();
+      if(!repos) return;
+      const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
+      const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -647,12 +659,12 @@ function ExportTab({ lang }: { lang: string }) {
         </p>
 
         <div className="flex gap-4 w-full">
-          <button onClick={handleExport} className="flex-1 bg-accent text-white px-4 py-3.5 rounded-md text-[13px] font-bold hover:opacity-90 transition shadow-lg shadow-accent/20">
-             {t('Download Extracted Markdown', 'تحميل القاعدة بالكامل (MD)', lang)}
+          <button onClick={handleExport} disabled={isExporting} className="flex-1 bg-accent text-white px-4 py-3.5 rounded-md text-[13px] font-bold hover:opacity-90 transition shadow-lg shadow-accent/20 disabled:opacity-50">
+             {isExporting ? t('Exporting...', 'جاري الاستخراج...', lang) : t('Download Extracted Markdown', 'تحميل القاعدة بالكامل (MD)', lang)}
           </button>
           
-          <button onClick={handleExportJSON} className="flex-1 bg-bg border border-border hover:border-accent/40 text-text-primary px-4 py-3.5 rounded-md text-[13px] font-bold transition">
-             {t('Download Raw Payload', 'تحميل البيانات الخام (JSON)', lang)}
+          <button onClick={handleExportJSON} disabled={isExporting} className="flex-1 bg-bg border border-border hover:border-accent/40 text-text-primary px-4 py-3.5 rounded-md text-[13px] font-bold transition disabled:opacity-50">
+             {isExporting ? t('Exporting...', 'جاري الاستخراج...', lang) : t('Download Raw Payload', 'تحميل البيانات الخام (JSON)', lang)}
           </button>
         </div>
       </div>

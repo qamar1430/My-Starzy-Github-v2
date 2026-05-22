@@ -27,6 +27,7 @@ var ResultsPage = (function() {
       if (sessionId && !results) {
         loadResults();
       }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sessionId]);
 
     function loadResults() {
