@@ -1,0 +1,3 @@
+## 2024-05-24 - Dexie useLiveQuery Memory Bloat
+**Learning:** Using Dexie's `useLiveQuery` with large datasets (e.g., `db.repos.toArray()`) causes significant immediate memory bloat and can degrade performance when the data is only needed upon a user action like clicking "Export".
+**Action:** Fetch data asynchronously inside event handlers instead of using a global eager subscription for components that don't need real-time rendering of large datasets.

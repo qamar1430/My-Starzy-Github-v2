@@ -563,7 +563,9 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       // ⚡ Bolt: Cache search.toLowerCase() to avoid O(N) evaluation overhead inside filter
+       const lowerSearch = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(lowerSearch) || r.description?.toLowerCase().includes(lowerSearch));
     }
     return result;
   }, [search]);
@@ -611,10 +613,10 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
-
-  const handleExport = () => {
-    if(!repos) return;
+  const handleExport = async () => {
+    // ⚡ Bolt: Fetch asynchronously inside handler instead of eager useLiveQuery subscription
+    const repos = await db.repos.toArray();
+    if(!repos || repos.length === 0) return;
     const md = generateMarkdownKB(repos);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -625,8 +627,10 @@ function ExportTab({ lang }: { lang: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
+  const handleExportJSON = async () => {
+    // ⚡ Bolt: Fetch asynchronously inside handler to prevent immediate memory bloat
+    const repos = await db.repos.toArray();
+    if(!repos || repos.length === 0) return;
     const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
     const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
