@@ -82,7 +82,7 @@ export default function StarKBApp() {
                <p className="text-[10px] text-text-secondary uppercase tracking-widest">{t('AI Architect', 'مهندس الذكاء', lang)}</p>
              </div>
           </div>
-          <button onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
+          <button aria-label={t('Switch Language', 'تغيير اللغة', lang)} onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
             <Globe size={14} />
           </button>
         </div>
@@ -236,7 +236,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button aria-label={lang === 'ar' ? 'إزالة المزود' : 'Remove provider'} onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -297,6 +297,7 @@ function PasswordInput({ value, onChange, placeholder }: any) {
         dir="ltr"
       />
       <button 
+        aria-label={show ? 'Hide password' : 'Show password'}
         type="button" 
         onClick={() => setShow(!show)} 
         className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
