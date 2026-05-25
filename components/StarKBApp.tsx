@@ -611,9 +611,11 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    // ⚡ Bolt: Fetch massive dataset asynchronously on-demand instead of eagerly subscribing
+    // to prevent memory bloat and background re-renders.
+    const repos = await db.repos.toArray();
     if(!repos) return;
     const md = generateMarkdownKB(repos);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
@@ -625,7 +627,9 @@ function ExportTab({ lang }: { lang: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportJSON = () => {
+  const handleExportJSON = async () => {
+    // ⚡ Bolt: Lazy-load entire table payload only when export is explicitly requested.
+    const repos = await db.repos.toArray();
     if(!repos) return;
     const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
     const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
