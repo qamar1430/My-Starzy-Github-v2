@@ -1,0 +1,3 @@
+## 2025-02-12 - IndexedDB Eager Subscription Memory Bloat
+**Learning:** In the frontend, using Dexie's `useLiveQuery` with `toArray()` to eagerly subscribe to the entire repository database (which contains large payloads like full READMEs) causes massive immediate memory bloat on component mount. This is particularly problematic in tabs like `ExportTab` where the data is only needed when the user explicitly triggers an action (like downloading a file).
+**Action:** For bulk data operations that are triggered by user actions (like exports), always use asynchronous on-demand fetching (`await db.repos.toArray()`) inside the event handler instead of using global eager subscriptions like `useLiveQuery`.
