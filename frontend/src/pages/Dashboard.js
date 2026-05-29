@@ -78,7 +78,9 @@ var Dashboard = (function() {
           error,
           React.createElement('button', {
             className: 'ml-auto text-red-500 hover:text-red-300',
-            onClick: function() { dispatch({ type: 'CLEAR_ERROR' }); }
+            onClick: function() { dispatch({ type: 'CLEAR_ERROR' }); },
+            'aria-label': 'Dismiss error',
+            title: 'Dismiss error'
           }, '✕')
         ),
 
@@ -108,7 +110,9 @@ var Dashboard = (function() {
               React.createElement('button', {
                 type: 'button',
                 onClick: function() { setShowToken(!showToken); },
-                className: 'absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 text-xs'
+                className: 'absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 text-xs',
+                'aria-label': showToken ? 'Hide token' : 'Show token',
+                title: showToken ? 'Hide token' : 'Show token'
               }, showToken ? '🙈' : '👁')
             ),
             React.createElement('p', { className: 'text-xs text-gray-600 mt-1' },
