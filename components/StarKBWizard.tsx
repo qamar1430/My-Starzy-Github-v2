@@ -20,33 +20,64 @@ import { GDriveManager } from '@/lib/gdrive';
 import { toast } from 'sonner';
 
 export default function StarKBWizard() {
-  const [step, setStep] = useState(0);
-  const [lang, setLang] = useState<'en' | 'ar'>('en');
+  const [step, setStep] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('wizardStep');
+      if (saved) {
+        const s = parseInt(saved, 10);
+        if (s >= 1 && s <= 3) return s;
+      }
+    }
+    return 0;
+  });
+  const [lang, setLang] = useState<'en' | 'ar'>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('appLang');
+      if (saved === 'en' || saved === 'ar') return saved;
+    }
+    return 'en';
+  });
 
   // ── User State ────────────────────────────────────────────────────────────
   const [driveToken, setDriveToken] = useState<string | null>(null);
-  const [githubToken, setGithubToken] = useState<string>('');
+  const [githubToken, setGithubToken] = useState<string>(() => {
+    if (typeof window !== 'undefined') return localStorage.getItem('githubToken') || '';
+    return '';
+  });
 
   // ── AI Provider Keys — 16 free providers ─────────────────────────────────
-  const [geminiKey,      setGeminiKey]      = useState('');
-  const [groqKey,        setGroqKey]        = useState('');
-  const [openRouterKey,  setOpenRouterKey]  = useState('');
-  const [huggingFaceKey, setHuggingFaceKey] = useState('');
-  const [ollamaUrl,      setOllamaUrl]      = useState('http://localhost:11434');
-  const [cerebrasKey,    setCerebrasKey]    = useState('');
-  const [sambanovaKey,   setSambanovaKey]   = useState('');
-  const [mistralKey,     setMistralKey]     = useState('');
-  const [cohereKey,      setCohereKey]      = useState('');
-  const [fireworksKey,   setFireworksKey]   = useState('');
-  const [togetherKey,    setTogetherKey]    = useState('');
-  const [githubModelsKey,setGithubModelsKey]= useState('');
-  const [deepinfraKey,   setDeepinfraKey]   = useState('');
-  const [novitaKey,      setNovitaKey]      = useState('');
-  const [leptonKey,      setLeptonKey]      = useState('');
-  const [chutesKey,      setChutesKey]      = useState('');
+  const [geminiKey,      setGeminiKey]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').gemini || '') : '');
+  const [groqKey,        setGroqKey]        = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').groq || '') : '');
+  const [openRouterKey,  setOpenRouterKey]  = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').openRouter || '') : '');
+  const [huggingFaceKey, setHuggingFaceKey] = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').huggingFace || '') : '');
+  const [ollamaUrl,      setOllamaUrl]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').ollamaUrl || 'http://localhost:11434') : 'http://localhost:11434');
+  const [cerebrasKey,    setCerebrasKey]    = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').cerebras || '') : '');
+  const [sambanovaKey,   setSambanovaKey]   = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').sambanova || '') : '');
+  const [mistralKey,     setMistralKey]     = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').mistral || '') : '');
+  const [cohereKey,      setCohereKey]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').cohere || '') : '');
+  const [fireworksKey,   setFireworksKey]   = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').fireworks || '') : '');
+  const [togetherKey,    setTogetherKey]    = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').together || '') : '');
+  const [githubModelsKey,setGithubModelsKey]= useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').githubModels || '') : '');
+  const [deepinfraKey,   setDeepinfraKey]   = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').deepinfra || '') : '');
+  const [novitaKey,      setNovitaKey]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').novita || '') : '');
+  const [leptonKey,      setLeptonKey]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').lepton || '') : '');
+  const [chutesKey,      setChutesKey]      = useState(() => typeof window !== 'undefined' ? (JSON.parse(localStorage.getItem('aiKeys') || '{}').chutes || '') : '');
 
   // ── App State ─────────────────────────────────────────────────────────────
-  const [resumeSession, setResumeSession] = useState<{ stage: string; savedAt: string } | null>(null);
+  const [resumeSession, setResumeSession] = useState<{ stage: string; savedAt: string } | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const prog = localStorage.getItem('orchestrator_progress');
+        if (prog) {
+          const p = JSON.parse(prog);
+          if (p.stage && p.stage !== 'done' && p.stage !== 'idle' && p.savedAt) {
+            return { stage: p.stage, savedAt: p.savedAt };
+          }
+        }
+      } catch (_) {}
+    }
+    return null;
+  });
   const [agentLogs,     setAgentLogs]     = useState<Array<{ type: string; agent: string; msg: string }>>([]);
   const [intent,        setIntent]        = useState<'backup' | 'build'>('backup');
   const [projectIdea,   setProjectIdea]   = useState('');
@@ -91,43 +122,6 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
-    if (savedLang) setLang(savedLang as 'en' | 'ar');
-    if (savedGh)   setGithubToken(savedGh);
-    if (savedStep) {
-      const s = parseInt(savedStep, 10);
-      if (s >= 1 && s <= 3) setStep(s);
-    }
-    if (savedKeys) {
-      try {
-        const k = JSON.parse(savedKeys);
-        if (k.gemini)       setGeminiKey(k.gemini);
-        if (k.groq)         setGroqKey(k.groq);
-        if (k.openRouter)   setOpenRouterKey(k.openRouter);
-        if (k.huggingFace)  setHuggingFaceKey(k.huggingFace);
-        if (k.ollamaUrl)    setOllamaUrl(k.ollamaUrl);
-        if (k.cerebras)     setCerebrasKey(k.cerebras);
-        if (k.sambanova)    setSambanovaKey(k.sambanova);
-        if (k.mistral)      setMistralKey(k.mistral);
-        if (k.cohere)       setCohereKey(k.cohere);
-        if (k.fireworks)    setFireworksKey(k.fireworks);
-        if (k.together)     setTogetherKey(k.together);
-        if (k.githubModels) setGithubModelsKey(k.githubModels);
-        if (k.deepinfra)    setDeepinfraKey(k.deepinfra);
-        if (k.novita)       setNovitaKey(k.novita);
-        if (k.lepton)       setLeptonKey(k.lepton);
-        if (k.chutes)       setChutesKey(k.chutes);
-      } catch (_) {}
-    }
-    // Detect incomplete session
-    try {
-      const prog = localStorage.getItem('orchestrator_progress');
-      if (prog) {
-        const p = JSON.parse(prog);
-        if (p.stage && p.stage !== 'done' && p.stage !== 'idle' && p.savedAt) {
-          setResumeSession({ stage: p.stage, savedAt: p.savedAt });
-        }
-      }
-    } catch (_) {}
   }, []);
 
   // ── Step 0: Google Auth (optional) ───────────────────────────────────────
