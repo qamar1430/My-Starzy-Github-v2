@@ -1,0 +1,3 @@
+## 2024-06-05 - Lazy Loading Dexie Data for Performance
+**Learning:** Using `useLiveQuery` with Dexie to eagerly load entire large tables (like thousands of repositories) on component mount causes massive immediate memory bloat. For data that is only needed when a user performs a specific action (like exporting), it's significantly more efficient to fetch it asynchronously inside the event handler instead of maintaining an active subscription.
+**Action:** When working with Dexie or similar client-side databases, avoid global or eager subscriptions for large datasets that are only used conditionally or on demand. Fetch them inside the relevant event handler instead.
