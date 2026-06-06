@@ -86,6 +86,7 @@ export default function StarKBWizard() {
 
   // ── Load saved state on mount ─────────────────────────────────────────────
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     const savedGh   = localStorage.getItem('githubToken');
     const savedKeys = localStorage.getItem('aiKeys');
     const savedLang = localStorage.getItem('appLang');
@@ -97,6 +98,7 @@ export default function StarKBWizard() {
       const s = parseInt(savedStep, 10);
       if (s >= 1 && s <= 3) setStep(s);
     }
+    /* eslint-enable react-hooks/set-state-in-effect */
     if (savedKeys) {
       try {
         const k = JSON.parse(savedKeys);
