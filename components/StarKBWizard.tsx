@@ -86,6 +86,7 @@ export default function StarKBWizard() {
 
   // ── Load saved state on mount ─────────────────────────────────────────────
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect */
     const savedGh   = localStorage.getItem('githubToken');
     const savedKeys = localStorage.getItem('aiKeys');
     const savedLang = localStorage.getItem('appLang');

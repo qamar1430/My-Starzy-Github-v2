@@ -563,7 +563,8 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       const searchLower = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(searchLower) || r.description?.toLowerCase().includes(searchLower));
     }
     return result;
   }, [search]);
@@ -611,30 +612,42 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const handleExport = () => {
-    if(!repos) return;
-    const md = generateMarkdownKB(repos);
-    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExport = async () => {
+    if(isExporting) return;
+    setIsExporting(true);
+    try {
+      const repos = await db.repos.toArray();
+      const md = generateMarkdownKB(repos);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
-    const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
-    const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `STARKNOWLEDGE_BASE_OUT.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportJSON = async () => {
+    if(isExporting) return;
+    setIsExporting(true);
+    try {
+      const repos = await db.repos.toArray();
+      const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
+      const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STARKNOWLEDGE_BASE_OUT.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
