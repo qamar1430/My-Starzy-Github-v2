@@ -1,0 +1,3 @@
+## 2025-06-06 - Dexie useLiveQuery Eager Loading & Loop Invariant Overhead
+**Learning:** Using `useLiveQuery` with `db.repos.toArray()` loads the entire collection immediately on mount, which causes severe memory bloat when dealing with large datasets, even when the data is only needed for user-initiated actions (like exports). Furthermore, calling operations like `.toLowerCase()` inside filter array iterations results in O(N) evaluation overhead.
+**Action:** Replace global eager subscriptions with on-demand asynchronous fetches inside event handlers where appropriate. Always extract loop-invariant format transformations (like `.toLowerCase()`) outside of array iteration blocks to prevent redundant processing.
