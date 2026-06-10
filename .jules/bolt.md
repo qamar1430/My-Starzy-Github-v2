@@ -1,0 +1,3 @@
+## 2026-06-10 - Consolidating Dictionary Lookups & Precomputing in Python
+**Learning:** When generating markdown or processing datasets with many items and categories, avoiding repetitive O(N) operations inside O(C) category loops is critical. Creating a dictionary comprehension like `{r['full_name']: r for r in repos}` inside a loop results in an O(C * N) bottleneck. Also, heavy tools like `collections.Counter` can be optimized by consolidating string counts into standard dictionaries during a single O(N) pass alongside other metrics like star counts.
+**Action:** Always pre-compute mapping dictionaries (O(1) lookups) outside loops and combine multiple iterations into a single dataset pass where possible.
