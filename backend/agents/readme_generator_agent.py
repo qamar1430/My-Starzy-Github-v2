@@ -102,13 +102,22 @@ class ReadmeGeneratorAgent(BaseAgent):
         username: str,
     ) -> str:
         """Generate the full README.md content."""
-        from collections import Counter
-
         now = datetime.utcnow().strftime("%B %d, %Y")
         total = len(repos)
-        languages = Counter(r.get("language", "Unknown") for r in repos if r.get("language"))
-        top_langs = [lang for lang, _ in languages.most_common(5)]
-        total_stars = sum(r.get("stars", 0) for r in repos)
+
+        # ⚡ Bolt: Consolidate multiple O(N) passes (total_stars, languages, repo_map) into a single pass
+        total_stars = 0
+        lang_counts = {}
+        repo_map = {}
+        for r in repos:
+            total_stars += r.get("stars", 0)
+            repo_map[r["full_name"]] = r
+            lang = r.get("language")
+            if lang:
+                lang_counts[lang] = lang_counts.get(lang, 0) + 1
+
+        # ⚡ Bolt: Extract top languages and repos without using heavy Counter
+        top_langs = sorted(lang_counts, key=lang_counts.get, reverse=True)[:5]
 
         # Sort repos by stars for top picks
         top_repos = sorted(repos, key=lambda r: r.get("stars", 0), reverse=True)[:10]
@@ -175,7 +184,7 @@ class ReadmeGeneratorAgent(BaseAgent):
                 lines += [f"> {cat_desc}", ""]
 
             # Find repo objects for this category
-            repo_map = {r["full_name"]: r for r in repos}
+            # ⚡ Bolt: Use the pre-computed repo_map (O(1) lookups) rather than creating it inside the O(C) loop
             cat_repo_objects = [repo_map[n] for n in cat_repos_names if n in repo_map]
             cat_repo_objects.sort(key=lambda r: r.get("stars", 0), reverse=True)
 
