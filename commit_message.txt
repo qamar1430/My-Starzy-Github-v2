@@ -1,0 +1,6 @@
+🎨 Palette: Improve accessibility of icon buttons
+
+💡 What: Added aria-label and title attributes to multiple icon-only buttons (Language switcher, Password visibility toggle, and Delete Provider). Also added keyboard focus styling (`focus-visible:ring-2 focus-visible:ring-accent`) and fixed a template literal bug in the trash icon className.
+🎯 Why: Icon-only buttons are completely opaque to screen readers without ARIA labels, and without tooltips, sighted users might be confused by ambiguous icons. Proper focus states ensure keyboard users can navigate effectively.
+📸 Before/After: Visual focus rings are now visible on these buttons, and tooltips appear on hover.
+♿ Accessibility: Ensures WCAG compliance for interactive elements by providing accessible names and visible focus indicators.
