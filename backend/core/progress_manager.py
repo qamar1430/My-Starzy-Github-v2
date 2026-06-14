@@ -17,6 +17,7 @@ import time
 import logging
 import os
 import shutil
+import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -78,6 +79,7 @@ class ProgressManager:
     """
 
     def __init__(self, checkpoint_dir: str = "data/checkpoints"):
+        self._local = threading.local()
         self.checkpoint_dir = Path(checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.checkpoint_dir / "progress.db"
@@ -93,12 +95,17 @@ class ProgressManager:
 
     def _conn(self) -> sqlite3.Connection:
         """Return a WAL-mode connection with row_factory."""
-        conn = sqlite3.connect(str(self.db_path), timeout=30)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+        # Performance optimization: cache the SQLite connection in thread-local storage.
+        # This avoids the high overhead of repetitively opening new database connections
+        # on every method call, significantly improving the backend's I/O latency.
+        if not hasattr(self._local, "conn"):
+            conn = sqlite3.connect(str(self.db_path), timeout=30)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            self._local.conn = conn
+        return self._local.conn
 
     # ─── Session Management ───────────────────────────────────────────────────
 
