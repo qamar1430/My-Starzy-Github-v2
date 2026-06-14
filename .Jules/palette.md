@@ -1,0 +1,3 @@
+## 2024-06-14 - Aria Labels for Icon Buttons
+**Learning:** React state variables (like `isAr` and `lang`) used inside `map` scopes must be explicitly defined inside the iteration block if they depend on local loop variables or context that is shadowed, or accessed properly using the outer scope variables if accessible. Furthermore, `t` translation helper must be available if used inside an aria-label within deeply nested component elements.
+**Action:** Always verify variable scope and translation helper (`t`) availability inside deeply nested component structures and `.map` iterations before applying dynamic `aria-label` attributes.
