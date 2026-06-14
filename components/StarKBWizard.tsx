@@ -91,6 +91,7 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
@@ -648,6 +649,7 @@ export default function StarKBWizard() {
           onClick={toggleLang}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-zinc-500 hover:bg-zinc-800 transition-colors"
           title={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
+          aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
         >
           <Languages className="w-3.5 h-3.5 text-zinc-400" />
           <span className={`text-xs font-semibold transition-colors ${lang === 'en' ? 'text-white' : 'text-zinc-500'}`}>EN</span>

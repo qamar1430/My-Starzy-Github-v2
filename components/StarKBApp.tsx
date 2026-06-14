@@ -82,7 +82,7 @@ export default function StarKBApp() {
                <p className="text-[10px] text-text-secondary uppercase tracking-widest">{t('AI Architect', 'مهندس الذكاء', lang)}</p>
              </div>
           </div>
-          <button onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
+          <button onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)} aria-label={t('Switch Language', 'تغيير اللغة', lang)}>
             <Globe size={14} />
           </button>
         </div>
@@ -234,9 +234,10 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
           {localProv.map(p => {
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
+             const isAr = lang === 'ar';
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button onClick={() => removeProvider(p.id)} className={`absolute top-3 ${isAr ? 'left-3' : 'right-3'} text-error/50 hover:text-error transition`} aria-label={isAr ? 'حذف المزود' : 'Remove Provider'}>
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -300,6 +301,8 @@ function PasswordInput({ value, onChange, placeholder }: any) {
         type="button" 
         onClick={() => setShow(!show)} 
         className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        title={show ? 'Hide token' : 'Show token'}
+        aria-label={show ? 'Hide token' : 'Show token'}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
