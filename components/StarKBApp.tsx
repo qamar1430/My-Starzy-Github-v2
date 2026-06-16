@@ -563,7 +563,9 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       // ⚡ Bolt Optimization: Extract invariant format transformation outside the loop to prevent O(N) evaluation overhead
+       const searchLower = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(searchLower) || r.description?.toLowerCase().includes(searchLower));
     }
     return result;
   }, [search]);
