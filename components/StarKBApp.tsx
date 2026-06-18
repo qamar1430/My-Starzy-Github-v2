@@ -300,6 +300,8 @@ function PasswordInput({ value, onChange, placeholder }: any) {
         type="button" 
         onClick={() => setShow(!show)} 
         className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        title={show ? 'Hide password' : 'Show password'}
+        aria-label={show ? 'Hide password' : 'Show password'}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
