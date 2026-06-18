@@ -563,7 +563,8 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       const q = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(q) || r.description?.toLowerCase().includes(q));
     }
     return result;
   }, [search]);
