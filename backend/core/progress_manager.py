@@ -15,6 +15,7 @@ import sqlite3
 import json
 import time
 import logging
+import threading
 import os
 import shutil
 from datetime import datetime, timedelta
@@ -78,6 +79,7 @@ class ProgressManager:
     """
 
     def __init__(self, checkpoint_dir: str = "data/checkpoints"):
+        self._local = threading.local()
         self.checkpoint_dir = Path(checkpoint_dir)
         self.checkpoint_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.checkpoint_dir / "progress.db"
@@ -93,12 +95,14 @@ class ProgressManager:
 
     def _conn(self) -> sqlite3.Connection:
         """Return a WAL-mode connection with row_factory."""
-        conn = sqlite3.connect(str(self.db_path), timeout=30)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+        if not hasattr(self._local, "conn"):
+            conn = sqlite3.connect(str(self.db_path), timeout=30)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA foreign_keys=ON")
+            self._local.conn = conn
+        return self._local.conn
 
     # ─── Session Management ───────────────────────────────────────────────────
 
