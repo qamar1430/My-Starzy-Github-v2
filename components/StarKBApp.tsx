@@ -236,7 +236,12 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button
+                   onClick={() => removeProvider(p.id)}
+                   className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition"
+                   aria-label="Remove provider"
+                   title="Remove provider"
+                 >
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -300,6 +305,8 @@ function PasswordInput({ value, onChange, placeholder }: any) {
         type="button" 
         onClick={() => setShow(!show)} 
         className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        aria-label={show ? 'Hide password' : 'Show password'}
+        title={show ? 'Hide password' : 'Show password'}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
