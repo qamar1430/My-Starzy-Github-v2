@@ -1,0 +1,3 @@
+## 2024-05-24 - SQLite Connection Pooling in Python
+**Learning:** `backend/core/progress_manager.py` uses a thread-local cache (`threading.local()`) for SQLite connections to reduce I/O overhead. Python's `sqlite3` context manager (`with conn:`) handles transactions without closing the connection, enabling safe reuse across method calls.
+**Action:** Always prefer caching database connections instead of reopening them, especially for files on disk where connection overhead is high. When implementing connection pooling, use `threading.local()` to ensure thread safety in multi-threaded environments.
