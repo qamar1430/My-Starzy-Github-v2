@@ -91,30 +91,49 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
+
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
       const s = parseInt(savedStep, 10);
+
       if (s >= 1 && s <= 3) setStep(s);
     }
     if (savedKeys) {
       try {
         const k = JSON.parse(savedKeys);
+
         if (k.gemini)       setGeminiKey(k.gemini);
+
         if (k.groq)         setGroqKey(k.groq);
+
         if (k.openRouter)   setOpenRouterKey(k.openRouter);
+
         if (k.huggingFace)  setHuggingFaceKey(k.huggingFace);
+
         if (k.ollamaUrl)    setOllamaUrl(k.ollamaUrl);
+
         if (k.cerebras)     setCerebrasKey(k.cerebras);
+
         if (k.sambanova)    setSambanovaKey(k.sambanova);
+
         if (k.mistral)      setMistralKey(k.mistral);
+
         if (k.cohere)       setCohereKey(k.cohere);
+
         if (k.fireworks)    setFireworksKey(k.fireworks);
+
         if (k.together)     setTogetherKey(k.together);
+
         if (k.githubModels) setGithubModelsKey(k.githubModels);
+
         if (k.deepinfra)    setDeepinfraKey(k.deepinfra);
+
         if (k.novita)       setNovitaKey(k.novita);
+
         if (k.lepton)       setLeptonKey(k.lepton);
+
         if (k.chutes)       setChutesKey(k.chutes);
       } catch (_) {}
     }
