@@ -1,0 +1,3 @@
+## 2025-03-08 - Added localized ARIA labels for icon-only buttons
+**Learning:** When using stateful icon-only interactive elements like password visibility toggles in a multi-language React app, the translation context (`lang`, `t`) must be propagated to nested child components like `PasswordInput` to dynamically resolve translated ARIA labels and ensure screen readers receive accurate, localized state descriptions (e.g. "Show password" vs "Hide password").
+**Action:** Always explicitly verify that localization variables are defined and passed through props to functional components before adding localized `aria-label`s.
