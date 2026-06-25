@@ -82,7 +82,7 @@ export default function StarKBApp() {
                <p className="text-[10px] text-text-secondary uppercase tracking-widest">{t('AI Architect', 'مهندس الذكاء', lang)}</p>
              </div>
           </div>
-          <button onClick={toggleLang} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border" title={t('Switch Language', 'تغيير اللغة', lang)}>
+          <button onClick={toggleLang} aria-label={t('Switch Language', 'تغيير اللغة', lang)} className="text-text-secondary hover:text-text-primary transition p-2 bg-card-bg rounded-md border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" title={t('Switch Language', 'تغيير اللغة', lang)}>
             <Globe size={14} />
           </button>
         </div>
@@ -197,7 +197,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
         <h3 className="font-bold text-[15px] border-b border-border pb-3">{t('Source Requirements', 'متطلبات المصدر', lang)}</h3>
         <div>
           <label className="block text-[13px] text-text-secondary mb-2">{t('GitHub Personal Access Token', 'مفتاح جيت هب الشخصي (PAT)', lang)}</label>
-          <PasswordInput value={gt} onChange={(v: string) => setGt(v)} placeholder="ghp_..." />
+          <PasswordInput value={gt} onChange={(v: string) => setGt(v)} placeholder="ghp_..." lang={lang} />
           <p className="text-[11px] text-text-secondary mt-2">
             {t('Required to bypass standard API rate limits and fetch deep README contents.', 'مطلوب لتخطي حدود الحظر وجلب محتويات الريدمي بدقة عالية.', lang)}
           </p>
@@ -236,7 +236,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button aria-label={t('Delete provider', 'حذف المزود', lang)} title={t('Delete provider', 'حذف المزود', lang)} onClick={() => removeProvider(p.id)} className={`absolute top-3 right-3 ${lang === 'ar' ? 'left-3 right-auto' : ''} text-error/50 hover:text-error transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error rounded-sm`}>
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -245,7 +245,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
                  </div>
                  
                  <div className="mb-3">
-                   <PasswordInput value={p.apiKey} onChange={(v: string) => updateProvider(p.id, { apiKey: v })} placeholder={`API Key...`} />
+                   <PasswordInput value={p.apiKey} onChange={(v: string) => updateProvider(p.id, { apiKey: v })} placeholder={`API Key...`} lang={lang} />
                  </div>
 
                  {['custom', 'ollama', 'huggingface'].includes(p.type) && (
@@ -284,22 +284,25 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
   );
 }
 
-function PasswordInput({ value, onChange, placeholder }: any) {
+function PasswordInput({ value, onChange, placeholder, lang = 'en' }: any) {
   const [show, setShow] = useState(false);
+  const actionLabel = show ? t('Hide password', 'إخفاء كلمة المرور', lang) : t('Show password', 'إظهار كلمة المرور', lang);
   return (
     <div className="relative w-full">
       <input 
         type={show ? "text" : "password"} 
         value={value} 
         onChange={e => onChange(e.target.value.trim())} 
-        className="w-full px-3 py-2.5 pr-10 border border-border rounded-md bg-bg text-[13px] text-white focus:outline-none focus:ring-1 focus:ring-accent"
+        className={`w-full px-3 py-2.5 border border-border rounded-md bg-bg text-[13px] text-white focus:outline-none focus:ring-1 focus:ring-accent ${lang === 'ar' ? 'pl-10' : 'pr-10'}`}
         placeholder={placeholder}
         dir="ltr"
       />
       <button 
         type="button" 
+        aria-label={actionLabel}
+        title={actionLabel}
         onClick={() => setShow(!show)} 
-        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        className={`absolute top-1/2 -translate-y-1/2 ${lang === 'ar' ? 'left-3 right-auto' : 'right-3'} text-text-secondary hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm`}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
