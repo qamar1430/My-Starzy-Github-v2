@@ -1,0 +1,3 @@
+## 2024-06-26 - SQLite Connection Caching
+**Learning:** In backend/core/progress_manager.py, creating a new SQLite connection for every database operation (e.g., in `start_task`, `complete_task`) adds significant overhead, especially since the pipeline does this sequentially per task. Since Python's sqlite3 context manager handles transactions without closing connections automatically, we can safely cache and reuse the connection per-thread.
+**Action:** Always consider reusing DB connections (e.g. via `threading.local()`) for classes that perform frequent small operations, rather than connecting/disconnecting each time.
