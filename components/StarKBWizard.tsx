@@ -91,10 +91,13 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
       const s = parseInt(savedStep, 10);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (s >= 1 && s <= 3) setStep(s);
     }
     if (savedKeys) {
