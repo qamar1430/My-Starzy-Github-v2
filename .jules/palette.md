@@ -1,0 +1,3 @@
+## 2025-02-28 - Adding ARIA context to dynamic Icon Buttons
+**Learning:** The `PasswordInput` toggle lacked an accessibility label making screen readers blind to its state. Also, passing localization context (`lang`) down to reusable components is necessary for ARIA labels in bilingual applications. The `removeProvider` button suffered from a JSX template literal bug preventing correct dynamic placement, along with a missing accessible label.
+**Action:** Always ensure dynamic state is paired with `aria-label` updates on icon-only interactive elements and carefully verify correct JSX template literal interpolation.
