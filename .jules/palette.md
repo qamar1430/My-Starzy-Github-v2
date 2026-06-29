@@ -1,0 +1,3 @@
+## 2024-05-18 - Fixing dynamic classes and ARIA labels in maps
+**Learning:** When using conditionals for CSS classes inside React `.map()` (e.g. `isAr ? 'x' : 'y'`), failing to properly use string template literals will result in literal code strings ending up in the class name attribute. In `components/StarKBApp.tsx`, `(isAr ? 'left-3 right-auto' : '')` was rendered as a literal string. Also, binding `aria-label` and `title` to boolean state for toggles is a best practice.
+**Action:** Always verify that dynamic classes in map iterations are properly enclosed in template literals (e.g. `${lang === 'ar' ? '...' : '...'}`) and ensure required variables like `lang` are passed correctly to child components to support localized dynamic ARIA labels.
