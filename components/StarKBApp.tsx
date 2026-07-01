@@ -563,7 +563,8 @@ function DatabaseTab({ lang }: { lang: string }) {
     let collection = db.repos.orderBy('id');
     const result = await collection.toArray();
     if(search) {
-       return result.filter(r => r.id.toLowerCase().includes(search.toLowerCase()) || r.description?.toLowerCase().includes(search.toLowerCase()));
+       const searchLower = search.toLowerCase();
+       return result.filter(r => r.id.toLowerCase().includes(searchLower) || r.description?.toLowerCase().includes(searchLower));
     }
     return result;
   }, [search]);
@@ -611,10 +612,9 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
-
-  const handleExport = () => {
-    if(!repos) return;
+  const handleExport = async () => {
+    const repos = await db.repos.toArray();
+    if(!repos || repos.length === 0) return;
     const md = generateMarkdownKB(repos);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -625,8 +625,9 @@ function ExportTab({ lang }: { lang: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
+  const handleExportJSON = async () => {
+    const repos = await db.repos.toArray();
+    if(!repos || repos.length === 0) return;
     const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
     const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);

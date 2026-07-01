@@ -1,0 +1,3 @@
+## 2025-02-23 - Frontend Performance: Dexie Memory Bloat
+**Learning:** Using Dexie's `useLiveQuery` to eagerly load large datasets (like thousands of GitHub repositories containing massive READMEs) causes significant immediate memory bloat in the frontend. It also causes performance overhead evaluating redundant O(N) format transformations (like `.toLowerCase()`) in filter loops.
+**Action:** Always fetch large datasets asynchronously inside event handlers (e.g., `db.repos.toArray()`) when the data is only needed for user actions (like exports). For search filters on arrays, extract loop-invariant format transformations outside the iterator block.

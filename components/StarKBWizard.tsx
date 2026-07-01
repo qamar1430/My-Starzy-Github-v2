@@ -91,15 +91,19 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
+
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
       const s = parseInt(savedStep, 10);
+
       if (s >= 1 && s <= 3) setStep(s);
     }
     if (savedKeys) {
       try {
         const k = JSON.parse(savedKeys);
+
         if (k.gemini)       setGeminiKey(k.gemini);
         if (k.groq)         setGroqKey(k.groq);
         if (k.openRouter)   setOpenRouterKey(k.openRouter);
@@ -116,6 +120,7 @@ export default function StarKBWizard() {
         if (k.novita)       setNovitaKey(k.novita);
         if (k.lepton)       setLeptonKey(k.lepton);
         if (k.chutes)       setChutesKey(k.chutes);
+
       } catch (_) {}
     }
     // Detect incomplete session
@@ -124,6 +129,7 @@ export default function StarKBWizard() {
       if (prog) {
         const p = JSON.parse(prog);
         if (p.stage && p.stage !== 'done' && p.stage !== 'idle' && p.savedAt) {
+
           setResumeSession({ stage: p.stage, savedAt: p.savedAt });
         }
       }
