@@ -236,7 +236,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button onClick={() => removeProvider(p.id)} className={`absolute top-3 ${lang === 'ar' ? 'left-3' : 'right-3'} text-error/50 hover:text-error transition`} aria-label={t('Remove provider', 'حذف المزود', lang)} title={t('Remove provider', 'حذف المزود', lang)}>
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -284,7 +284,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
   );
 }
 
-function PasswordInput({ value, onChange, placeholder }: any) {
+function PasswordInput({ value, onChange, placeholder, lang = 'en' }: any) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative w-full">
@@ -299,7 +299,9 @@ function PasswordInput({ value, onChange, placeholder }: any) {
       <button 
         type="button" 
         onClick={() => setShow(!show)} 
-        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        className={`absolute top-1/2 -translate-y-1/2 ${lang === 'ar' ? 'left-3' : 'right-3'} text-text-secondary hover:text-white transition`}
+        aria-label={show ? (lang === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (lang === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
+        title={show ? (lang === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (lang === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>

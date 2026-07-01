@@ -68,7 +68,7 @@ export default function LandingPage({ onStart }: LandingPageProps) {
             <span className="font-display font-medium tracking-tight text-xl">Architect AI</span>
          </div>
          <div className="flex items-center gap-4">
-             <Button variant="ghost" size="icon" onClick={toggleLang} className="text-zinc-400 hover:text-white" title={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}>
+             <Button variant="ghost" size="icon" onClick={toggleLang} className="text-zinc-400 hover:text-white" title={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'} aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}>
                <Languages className="w-5 h-5" />
              </Button>
              <Button variant="ghost" onClick={onStart} className="text-zinc-400 hover:text-white transition-colors">
