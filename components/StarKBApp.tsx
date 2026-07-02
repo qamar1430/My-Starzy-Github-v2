@@ -611,10 +611,8 @@ function DatabaseTab({ lang }: { lang: string }) {
 }
 
 function ExportTab({ lang }: { lang: string }) {
-  const repos = useLiveQuery(() => db.repos.toArray(), []);
-
-  const handleExport = () => {
-    if(!repos) return;
+  const handleExport = async () => {
+    const repos = await db.repos.toArray();
     const md = generateMarkdownKB(repos);
     const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -625,8 +623,8 @@ function ExportTab({ lang }: { lang: string }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleExportJSON = () => {
-    if(!repos) return;
+  const handleExportJSON = async () => {
+    const repos = await db.repos.toArray();
     const analyzed = repos.filter(r => r.status === 'analyzed' && r.analysisResult);
     const blob = new Blob([JSON.stringify(analyzed, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
