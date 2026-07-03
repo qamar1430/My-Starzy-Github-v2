@@ -91,10 +91,13 @@ export default function StarKBWizard() {
     const savedLang = localStorage.getItem('appLang');
     const savedStep = localStorage.getItem('wizardStep');
 
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedLang) setLang(savedLang as 'en' | 'ar');
+
     if (savedGh)   setGithubToken(savedGh);
     if (savedStep) {
       const s = parseInt(savedStep, 10);
+
       if (s >= 1 && s <= 3) setStep(s);
     }
     if (savedKeys) {
@@ -316,6 +319,7 @@ export default function StarKBWizard() {
           value={value}
           onChange={e => { onChange(e.target.value); }}
           placeholder={placeholder}
+          aria-label={`${name} API Key`}
           className="font-mono text-xs bg-black border-zinc-700 text-white h-7 placeholder:text-zinc-600 focus:border-zinc-500"
         />
       </div>
@@ -511,8 +515,17 @@ export default function StarKBWizard() {
             ].map(opt => (
               <div
                 key={opt.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={intent === opt.id}
                 onClick={() => setIntent(opt.id)}
-                className={`cursor-pointer border p-5 rounded-xl transition-all ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setIntent(opt.id);
+                  }
+                }}
+                className={`cursor-pointer border p-5 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   intent === opt.id
                     ? opt.active
                     : 'border-zinc-800 bg-zinc-900/50 hover:border-zinc-600 hover:bg-zinc-800/50'
@@ -646,8 +659,9 @@ export default function StarKBWizard() {
       <div className="fixed top-4 right-4 z-50">
         <button
           onClick={toggleLang}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-zinc-500 hover:bg-zinc-800 transition-colors"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-zinc-500 hover:bg-zinc-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           title={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
+          aria-label={lang === 'en' ? 'Switch to Arabic' : 'Switch to English'}
         >
           <Languages className="w-3.5 h-3.5 text-zinc-400" />
           <span className={`text-xs font-semibold transition-colors ${lang === 'en' ? 'text-white' : 'text-zinc-500'}`}>EN</span>
