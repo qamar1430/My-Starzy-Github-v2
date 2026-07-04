@@ -1,0 +1,3 @@
+## 2024-05-18 - Dynamic ClassName Literal Rendering Bug and ARIA localization
+**Learning:** When constructing dynamic `className` strings in React, conditional logic enclosed in parenthesis like `(isAr ? 'a' : 'b')` without template literals can be accidentally rendered as literal strings in the DOM, breaking UI layouts. Also, for reusable components like `PasswordInput` with icon toggles, explicitly passing localization variables (`lang`) is necessary to support dynamic translated ARIA labels.
+**Action:** Always verify `className` syntax uses properly scoped `${...}` template literals when evaluating conditions, and propagate context variables like `lang` to child components containing stateful icon-only interactive elements to ensure localized accessibility.
