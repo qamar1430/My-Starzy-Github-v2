@@ -197,7 +197,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
         <h3 className="font-bold text-[15px] border-b border-border pb-3">{t('Source Requirements', 'متطلبات المصدر', lang)}</h3>
         <div>
           <label className="block text-[13px] text-text-secondary mb-2">{t('GitHub Personal Access Token', 'مفتاح جيت هب الشخصي (PAT)', lang)}</label>
-          <PasswordInput value={gt} onChange={(v: string) => setGt(v)} placeholder="ghp_..." />
+          <PasswordInput value={gt} onChange={(v: string) => setGt(v)} placeholder="ghp_..." lang={lang} />
           <p className="text-[11px] text-text-secondary mt-2">
             {t('Required to bypass standard API rate limits and fetch deep README contents.', 'مطلوب لتخطي حدود الحظر وجلب محتويات الريدمي بدقة عالية.', lang)}
           </p>
@@ -236,7 +236,12 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button
+                   onClick={() => removeProvider(p.id)}
+                   className={`absolute top-3 right-3 ${lang === 'ar' ? 'left-3 right-auto' : ''} text-error/50 hover:text-error transition focus-visible:ring-2 focus-visible:ring-accent outline-none rounded p-1`}
+                   title={t('Remove provider', 'حذف المزود', lang)}
+                   aria-label={t('Remove provider', 'حذف المزود', lang)}
+                 >
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">
@@ -245,7 +250,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
                  </div>
                  
                  <div className="mb-3">
-                   <PasswordInput value={p.apiKey} onChange={(v: string) => updateProvider(p.id, { apiKey: v })} placeholder={`API Key...`} />
+                   <PasswordInput value={p.apiKey} onChange={(v: string) => updateProvider(p.id, { apiKey: v })} placeholder={`API Key...`} lang={lang} />
                  </div>
 
                  {['custom', 'ollama', 'huggingface'].includes(p.type) && (
@@ -284,7 +289,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
   );
 }
 
-function PasswordInput({ value, onChange, placeholder }: any) {
+function PasswordInput({ value, onChange, placeholder, lang }: any) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative w-full">
@@ -299,7 +304,9 @@ function PasswordInput({ value, onChange, placeholder }: any) {
       <button 
         type="button" 
         onClick={() => setShow(!show)} 
-        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition"
+        className="absolute top-1/2 -translate-y-1/2 right-3 text-text-secondary hover:text-white transition focus-visible:ring-2 focus-visible:ring-accent outline-none rounded p-1"
+        title={show ? t('Hide text', 'إخفاء النص', lang || 'en') : t('Show text', 'إظهار النص', lang || 'en')}
+        aria-label={show ? t('Hide text', 'إخفاء النص', lang || 'en') : t('Show text', 'إظهار النص', lang || 'en')}
       >
         {show ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
