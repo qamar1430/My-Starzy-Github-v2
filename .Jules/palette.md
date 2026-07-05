@@ -1,0 +1,3 @@
+## 2024-05-18 - Isolated Component Verification in Next.js
+**Learning:** When using Playwright to visually verify isolated components that are difficult to reach via standard UI navigation (e.g., conditionally unmounted or hidden behind complex state/wizards), creating a temporary test route (e.g., `app/test-route/page.tsx`) to mount the component directly is much more reliable than trying to mock complex local storage or application state.
+**Action:** Always create a temporary Next.js route for isolated component verification when deep application states are unreachable, but ensure it is completely removed and reverted before submitting to avoid workspace pollution.
