@@ -1,0 +1,3 @@
+## 2024-07-06 - Accessibility and ClassName Bug Fixes
+**Learning:** React template literal usage inside raw strings (like `className="... (isAr ? 'a' : 'b') ..."`) does not execute JavaScript logic, leading to broken CSS. Also, multiple icon-only buttons lacked `aria-label`s, which degrades screen reader accessibility despite having visible `title` tags or internal icons.
+**Action:** When evaluating dynamic UI elements (like a language or visibility toggle button that relies only on icons), always attach an `aria-label` whose content explicitly mirrors the semantic meaning (e.g. `aria-label={show ? 'Hide' : 'Show'}`). Also, always verify `className` dynamically uses template literal markers (`${}`).
