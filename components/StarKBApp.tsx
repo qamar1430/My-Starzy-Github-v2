@@ -236,7 +236,7 @@ function SettingsTab({ githubToken, providers, onSaveDocs, onSaveProviders, lang
              const defaultOpt = PROVIDER_OPTIONS.find(o => o.type === p.type);
              return (
                <div key={p.id} className="border border-border bg-bg p-4 rounded-lg relative group transition hover:border-accent/50">
-                 <button onClick={() => removeProvider(p.id)} className="absolute top-3 right-3 (isAr ? 'left-3 right-auto' : '') text-error/50 hover:text-error transition">
+                 <button aria-label={t('Remove Provider', 'إزالة المزود', lang)} title={t('Remove Provider', 'إزالة المزود', lang)} onClick={() => removeProvider(p.id)} className={`absolute top-3 ${lang === 'ar' ? 'left-3' : 'right-3'} text-error/50 hover:text-error transition`}>
                    <Trash2 size={16} />
                  </button>
                  <div className="flex items-center gap-2 mb-3">

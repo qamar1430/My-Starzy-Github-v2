@@ -1,0 +1,3 @@
+## 2024-07-08 - Dynamic className Template Literals and ARIA in React
+**Learning:** When using conditional template literals inside `className` for LTR/RTL support (e.g. `isAr ? 'left-3' : 'right-3'`), accidentally omitting the `${}` syntax injects raw JavaScript strings into the DOM. Icon-only interactive elements like "Remove Provider" buttons require proper `aria-label` and `title` attributes with appropriate localization (`t(...)`) to be screen-reader accessible.
+**Action:** Always ensure dynamic tailwind classes are properly enclosed in `${...}` interpolation. Always add `aria-label` and `title` to buttons that only contain Lucide icons.
