@@ -392,8 +392,14 @@ class ProgressManager:
           avg_task_duration_seconds, tasks_per_minute
         """
         with self._conn() as conn:
-            rows = conn.execute(
-                "SELECT status, started_at, completed_at FROM tasks WHERE session_id=?",
+            agg_rows = conn.execute(
+                """SELECT status,
+                          COUNT(*) as count,
+                          SUM(completed_at - started_at) as sum_duration,
+                          COUNT(completed_at - started_at) as duration_count
+                   FROM tasks
+                   WHERE session_id=?
+                   GROUP BY status""",
                 (session_id,),
             ).fetchall()
             session = conn.execute(
@@ -402,19 +408,21 @@ class ProgressManager:
             ).fetchone()
 
         counts = {"pending": 0, "running": 0, "completed": 0, "failed": 0, "skipped": 0}
-        durations = []
-        for row in rows:
+        total_duration = 0.0
+        duration_count = 0
+        for row in agg_rows:
             status = row["status"]
-            counts[status] = counts.get(status, 0) + 1
-            if status == "completed" and row["started_at"] and row["completed_at"]:
-                durations.append(row["completed_at"] - row["started_at"])
+            counts[status] = row["count"]
+            if status == "completed" and row["sum_duration"] is not None:
+                total_duration += row["sum_duration"]
+                duration_count += row["duration_count"]
 
         total = sum(counts.values())
         done = counts["completed"] + counts["skipped"]
         percent = round((done / total * 100) if total > 0 else 0, 1)
 
         elapsed = time.time() - (session["created_at"] if session else time.time())
-        avg_duration = sum(durations) / len(durations) if durations else 0
+        avg_duration = total_duration / duration_count if duration_count > 0 else 0
         tasks_per_min = (done / elapsed * 60) if elapsed > 0 and done > 0 else 0
         remaining = counts["pending"] + counts["running"]
         eta = (remaining / tasks_per_min * 60) if tasks_per_min > 0 and remaining > 0 else None
